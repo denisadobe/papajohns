@@ -218,16 +218,13 @@ h4 { font-size: var(--heading-font-size-m); }
 h5 { font-size: var(--heading-font-size-s); }
 h6 { font-size: var(--heading-font-size-xs); }
 
-/* An h1 directly above an h2 is a small eyebrow label (source homepage pattern) */
-main h1:has(+ h2) {
+/* Home "Promos destacadas" section: its h1 is a small eyebrow label above the h2
+   (identified by the section's content, not by sibling adjacency, so it also works in the editor) */
+main .section:has(.cards-promo-wrapper) h1 {
   margin-bottom: 0;
   font-size: var(--heading-font-size-xs);
   line-height: 1.25;
   color: var(--brand-grey-eyebrow);
-}
-
-main h1:has(+ h2) + h2 {
-  margin-top: 0;
 }
 
 p,
@@ -608,7 +605,9 @@ main .section.light-lime .icon-papa-puntos {
   height: 80px;
 }
 
-main .section.light-lime > .default-content-wrapper p:last-child {
+/* the "Ver Papa Puntos" link paragraph sits on the right (the editor's wrapper box is the flex item there) */
+main .section.light-lime > .default-content-wrapper p:has(a),
+main .section.light-lime > .default-content-wrapper > .prosemirror-editor:has(a) {
   margin-left: auto;
 }
 
@@ -636,7 +635,8 @@ main .section.light-lime a:hover {
 }
 
 @media (max-width: 599px) {
-  main .section.light-lime > .default-content-wrapper p:last-child {
+  main .section.light-lime > .default-content-wrapper p:has(a),
+  main .section.light-lime > .default-content-wrapper > .prosemirror-editor:has(a) {
     margin-left: 0;
   }
 }

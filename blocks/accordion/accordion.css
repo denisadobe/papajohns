@@ -36,8 +36,8 @@
     background-color: #f7f9f7;
 }
 
-.accordion details summary > p,
-.accordion details summary > div {
+.accordion details summary p,
+.accordion details summary div {
     margin: 0;
 }
 
