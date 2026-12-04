@@ -129,7 +129,8 @@
   /* Additional tokens */
   --type-fixed-font-family: menlo, consolas, "Liberation Mono", monospace;
   --background-color: #fff;
-  --nav-height: 8rem;
+  --nav-height: 12rem;
+  --nav-categories-height: 5.7rem;
 }
 
 /* fallback font */
@@ -165,7 +166,13 @@ body:not(.appear) {
 
 header {
   grid-row: 1;
-  height: var(--nav-height);
+  height: calc(var(--nav-height) + var(--nav-categories-height));
+}
+
+@media (min-width: 900px) {
+  :root {
+    --nav-height: 8rem;
+  }
 }
 
 main {

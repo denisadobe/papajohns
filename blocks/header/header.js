@@ -177,10 +177,12 @@ export default async function decorate(block) {
     document.body.insertAdjacentElement('afterbegin', sellerAssistedBuyingBanner);
   }
 
-  // load nav as fragment
+  // load nav as fragment. In the local workspace preview, pages live under /content/ and
+  // the workspace nav is /content/nav (/nav is the published one): try it first there.
   const navMeta = getMetadata('nav');
   const navPath = navMeta ? new URL(navMeta, window.location).pathname : '/nav';
-  const fragment = await loadFragment(navPath);
+  const fragment = (window.location.pathname.startsWith('/content/')
+    && await loadFragment(`/content${navPath}`)) || await loadFragment(navPath);
 
   // decorate nav DOM
   block.textContent = '';
@@ -188,11 +190,31 @@ export default async function decorate(block) {
   nav.id = 'nav';
   while (fragment.firstElementChild) nav.append(fragment.firstElementChild);
 
-  const classes = ['brand', 'sections', 'tools'];
+  const classes = ['brand', 'sections', 'tools', 'categories'];
   classes.forEach((c, i) => {
     const section = nav.children[i];
     if (section) section.classList.add(`nav-${c}`);
   });
+
+  // Category bar (4th nav section): rendered as its own row below the main bar.
+  const navCategories = nav.querySelector('.nav-categories');
+  if (navCategories) {
+    navCategories.remove();
+    // Normalize /content (local preview) and /index so the home pill matches "/".
+    const normalize = (p) => p.replace(/^\/content(?=\/)/, '').replace(/\/(index)?$/, '') || '/';
+    const here = normalize(window.location.pathname);
+    navCategories.querySelectorAll('a[href]').forEach((a) => {
+      const url = new URL(a.href, window.location);
+      if (url.origin !== window.location.origin) {
+        a.closest('li')?.classList.add('nav-category-external');
+        return;
+      }
+      if (normalize(url.pathname) === here) {
+        a.setAttribute('aria-current', 'page');
+        a.closest('li')?.classList.add('nav-category-active');
+      }
+    });
+  }
 
   const navBrand = nav.querySelector('.nav-brand');
   const brandLink = navBrand.querySelector('.button');
@@ -235,31 +257,18 @@ export default async function decorate(block) {
 
   const navTools = nav.querySelector('.nav-tools');
 
-  /** Wishlist */
-  const wishlist = document.createRange().createContextualFragment(`
-     <div class="wishlist-wrapper nav-tools-wrapper">
-       <button type="button" class="nav-wishlist-button" aria-label="${labels.Global?.Wishlist ?? 'Wishlist'}"></button>
-       <div class="wishlist-panel nav-tools-panel"></div>
-     </div>
-   `);
-
-  navTools.append(wishlist);
-
-  const wishlistButton = navTools.querySelector('.nav-wishlist-button');
-
-  const wishlistMeta = getMetadata('wishlist');
-  const wishlistPath = wishlistMeta ? new URL(wishlistMeta, window.location).pathname : '/wishlist';
-
-  wishlistButton.addEventListener('click', () => {
-    window.location.href = rootLink(wishlistPath);
-  });
+  // Authored labels for the account button (desktop label, mobile call to action).
+  const toolLabels = [...navTools.querySelectorAll(':scope p, :scope li')]
+    .map((el) => el.textContent.trim()).filter(Boolean);
+  const [accountLabel = 'Ingresar', accountMobileLabel = accountLabel] = toolLabels;
+  navTools.querySelectorAll(':scope > .default-content-wrapper').forEach((el) => el.remove());
 
   /** Mini Cart */
   const excludeMiniCartFromPaths = ['/checkout'];
 
   const minicart = document.createRange().createContextualFragment(`
      <div class="minicart-wrapper nav-tools-wrapper">
-       <button type="button" class="nav-cart-button" aria-label="${labels.Global?.Cart ?? 'Cart'}" aria-haspopup="dialog" aria-expanded="false" aria-controls="minicart-panel"></button>
+       <button type="button" class="nav-cart-button" data-count="0" aria-label="${labels.Global?.Cart ?? 'Carro'}" aria-haspopup="dialog" aria-expanded="false" aria-controls="minicart-panel"></button>
        <div class="minicart-panel nav-tools-panel" id="minicart-panel"></div>
        <div class="nav-cart-status" role="status" aria-live="polite"></div>
      </div>
@@ -361,11 +370,8 @@ export default async function decorate(block) {
   events.on('cart/data', (data) => {
     const totalQuantity = data?.totalQuantity ?? 0;
 
-    if (totalQuantity) {
-      cartButton.setAttribute('data-count', totalQuantity);
-    } else {
-      cartButton.removeAttribute('data-count');
-    }
+    // Papa John's shows the item count on the cart button at all times (including 0).
+    cartButton.setAttribute('data-count', totalQuantity);
 
     cartButton.setAttribute(
       'aria-label',
@@ -537,8 +543,8 @@ export default async function decorate(block) {
       <div class="nav-auth-menu-panel nav-tools-panel">
         <div id="auth-dropin-container"></div>
         <ul class="authenticated-user-menu" style="display: none;">
-          <li><a href="${rootLink(CUSTOMER_ACCOUNT_PATH)}">My Account</a></li>
-          <li><button type="button">Logout</button></li>
+          <li><a href="${rootLink(CUSTOMER_ACCOUNT_PATH)}">${labels.Global?.MyAccount ?? 'Mi cuenta'}</a></li>
+          <li><button type="button">${labels.Global?.Logout ?? 'Cerrar sesión'}</button></li>
         </ul>
       </div>
     </div>`);
@@ -556,17 +562,15 @@ export default async function decorate(block) {
     if (isAuthenticated) {
       authMenuList.style.display = 'block';
       authDropinContainer.style.display = 'none';
-      authButton.textContent = `Hi, ${getCookie('auth_dropin_firstname')}`;
+      authButton.textContent = `Hola, ${getCookie('auth_dropin_firstname')}`;
     } else {
       authMenuList.style.display = 'none';
       authDropinContainer.style.display = 'block';
-      authButton.innerHTML = `
-        <svg width="25" height="25" viewBox="0 0 24 24" aria-label="My Account">
-          <g fill="none" stroke="#000000" stroke-width="1.5">
-            <circle cx="12" cy="6" r="4"></circle>
-            <path d="M20 17.5c0 2.485 0 4.5-8 4.5s-8-2.015-8-4.5S7.582 13 12 13s8 2.015 8 4.5Z"></path>
-          </g>
-        </svg>`;
+      authButton.innerHTML = '<span class="nav-account-icon" aria-hidden="true"></span>'
+        + '<span class="nav-account-label"></span>'
+        + '<span class="nav-account-label-mobile"></span>';
+      authButton.querySelector('.nav-account-label').textContent = accountLabel;
+      authButton.querySelector('.nav-account-label-mobile').textContent = accountMobileLabel;
     }
   }, { eager: true });
 
@@ -676,6 +680,14 @@ export default async function decorate(block) {
   const navWrapper = document.createElement('div');
   navWrapper.className = 'nav-wrapper';
   navWrapper.append(nav);
+  if (navCategories) {
+    const categoriesBar = document.createElement('div');
+    categoriesBar.className = 'nav-categories-bar';
+    categoriesBar.setAttribute('role', 'navigation');
+    categoriesBar.setAttribute('aria-label', labels.Global?.Categories ?? 'Categorías');
+    categoriesBar.append(navCategories);
+    navWrapper.append(categoriesBar);
+  }
   block.append(navWrapper);
 
   navWrapper.addEventListener('mouseout', (e) => {
