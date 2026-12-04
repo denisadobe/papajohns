@@ -53,6 +53,7 @@ export default async function decorate(block) {
     'checkout-url': checkoutURL = '',
     'enable-updating-product': enableUpdatingProduct = 'false',
     'undo-remove-item': undo = 'false',
+    'enable-wishlist': enableWishlist = 'true',
   } = readBlockConfig(block);
 
   const placeholders = await fetchPlaceholders();
@@ -228,19 +229,21 @@ export default async function decorate(block) {
             ctx.appendChild(editLink);
           }
 
-          // Wishlist Button (if product is not configurable)
-          const $wishlistToggle = document.createElement('div');
-          $wishlistToggle.classList.add('cart__action--wishlist-toggle');
+          // Wishlist Button (authorable: "Enable Wishlist" = false removes it)
+          if (enableWishlist !== 'false') {
+            const $wishlistToggle = document.createElement('div');
+            $wishlistToggle.classList.add('cart__action--wishlist-toggle');
 
-          wishlistRender.render(WishlistToggle, {
-            product: ctx.item,
-            size: 'medium',
-            labelToWishlist: placeholders?.Global?.CartMoveToWishlist,
-            labelWishlisted: placeholders?.Global?.CartRemoveFromWishlist,
-            removeProdFromCart: Cart.updateProductsFromCart,
-          })($wishlistToggle);
+            wishlistRender.render(WishlistToggle, {
+              product: ctx.item,
+              size: 'medium',
+              labelToWishlist: placeholders?.Global?.CartMoveToWishlist,
+              labelWishlisted: placeholders?.Global?.CartRemoveFromWishlist,
+              removeProdFromCart: Cart.updateProductsFromCart,
+            })($wishlistToggle);
 
-          ctx.appendChild($wishlistToggle);
+            ctx.appendChild($wishlistToggle);
+          }
 
           // Gift Options
           const giftOptions = document.createElement('div');

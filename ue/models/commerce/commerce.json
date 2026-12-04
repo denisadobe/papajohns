@@ -226,7 +226,7 @@
       "model": "commerce-cart",
       "plugins": {
         "da": {
-          "unsafeHTML": "<div class=\"commerce-cart\"><div><div>Enable Item Quantity Update</div><div></div></div><div><div>Enable Item Remove</div><div></div></div><div><div>Hide Heading</div><div></div></div><div><div>Enable Estimate Shipping</div><div></div></div><div><div>Checkout URL</div><div></div></div><div><div>Start Shopping URL</div><div></div></div><div><div>Agreement name</div><div></div></div><div><div>Agreement link</div><div></div></div><div><div>Enable Updating Product</div><div></div></div><div><div>Undo Remove Item</div><div></div></div></div>",
+          "unsafeHTML": "<div class=\"commerce-cart\"><div><div>Enable Item Quantity Update</div><div></div></div><div><div>Enable Item Remove</div><div></div></div><div><div>Hide Heading</div><div></div></div><div><div>Enable Estimate Shipping</div><div></div></div><div><div>Checkout URL</div><div></div></div><div><div>Start Shopping URL</div><div></div></div><div><div>Agreement name</div><div></div></div><div><div>Agreement link</div><div></div></div><div><div>Enable Updating Product</div><div></div></div><div><div>Undo Remove Item</div><div></div></div><div><div>Enable Wishlist</div><div></div></div></div>",
           "fields": [
             {
               "name": "enableItemQuantityUpdate",
@@ -267,6 +267,10 @@
             {
               "name": "undoRemoveItem",
               "selector": "div:nth-child(10)>div:nth-child(2)"
+            },
+            {
+              "name": "enableWishlist",
+              "selector": "div:nth-child(11)>div:nth-child(2)"
             }
           ]
         }
@@ -908,6 +912,22 @@
           "valueType": "string",
           "name": "undoRemoveItem",
           "label": "Permitir desfazer remoção",
+          "options": [
+            {
+              "name": "Sim",
+              "value": "true"
+            },
+            {
+              "name": "Não",
+              "value": "false"
+            }
+          ]
+        },
+        {
+          "component": "select",
+          "valueType": "string",
+          "name": "enableWishlist",
+          "label": "Mostrar \"mover para favoritos\"",
           "options": [
             {
               "name": "Sim",

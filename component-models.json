@@ -689,6 +689,22 @@
             "value": "false"
           }
         ]
+      },
+      {
+        "component": "select",
+        "valueType": "string",
+        "name": "enableWishlist",
+        "label": "Mostrar \"mover para favoritos\"",
+        "options": [
+          {
+            "name": "Sim",
+            "value": "true"
+          },
+          {
+            "name": "Não",
+            "value": "false"
+          }
+        ]
       }
     ]
   },
