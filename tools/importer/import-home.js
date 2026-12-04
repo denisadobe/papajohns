@@ -193,6 +193,14 @@ export default {
     WebImporter.rules.transformBackgroundImages(main, document);
     WebImporter.rules.adjustImageUrls(main, url, params.originalURL);
 
+    // cdn.papajohns.cl/thumbnails serves images as binary/octet-stream, which Edge Delivery
+    // rejects (the image renders as about:error). These images are uploaded to the site's
+    // images/ folder instead (downloaded alongside the import) and referenced relatively.
+    main.querySelectorAll('img[src*="cdn.papajohns.cl/thumbnails/"]').forEach((img) => {
+      const file = new URL(img.getAttribute('src')).pathname.split('/').pop();
+      img.setAttribute('src', `images/${file}`);
+    });
+
     // A fragment's nodes left `main` before afterTransform: finalize it the same way, without the
     // page-only section breaks and metadata.
     params.fragments.forEach(({ element }) => {
