@@ -1,0 +1,128 @@
+/* cards-promo: horizontal promo slider (source: papajohns.cl "Promos destacadas") */
+.cards-promo {
+  /* source: embla --slide-spacing 1rem (16px) */
+  --cards-promo-gap: 16px;
+
+  /* source: embla --slide-size 78% at <= 550px (1 / 0.78 cards per view) */
+  --cards-promo-visible: 1.2821;
+}
+
+.cards-promo .cards-promo-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: var(--cards-promo-gap);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+}
+
+.cards-promo .cards-promo-list::-webkit-scrollbar {
+  display: none;
+}
+
+.cards-promo .cards-promo-card {
+  flex: 0 0 calc((100% - (var(--cards-promo-gap) * (var(--cards-promo-visible) - 1))) / var(--cards-promo-visible));
+  min-width: 0;
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+}
+
+.cards-promo .cards-promo-image-link,
+.cards-promo .cards-promo-card-image {
+  display: block;
+  line-height: 0;
+}
+
+.cards-promo .cards-promo-card-image img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+/* title kept for a11y and as the link source; promo text is baked into the image */
+.cards-promo .cards-promo-card:has(.cards-promo-card-image) .cards-promo-card-body {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.cards-promo .cards-promo-sku {
+  display: none;
+}
+
+/* prev/next: hidden at <= 550px like the source (swipe only) */
+.cards-promo .cards-promo-controls {
+  display: none;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.cards-promo .cards-promo-controls button {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  margin: 0;
+  padding: 6px;
+  border: 1px solid transparent;
+  border-radius: 50px;
+  background-color: #fff;
+  color: var(--brand-green-900);
+  cursor: pointer;
+}
+
+.cards-promo .cards-promo-controls button:disabled {
+  cursor: not-allowed;
+}
+
+/* ionicons arrow-back / arrow-forward (16px, stroke 48/512) */
+.cards-promo .cards-promo-controls button::after {
+  content: '';
+  display: block;
+  width: 16px;
+  height: 16px;
+  background-color: currentcolor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cpath fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='48' d='M244 400L100 256l144-144M120 256h292'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.cards-promo .cards-promo-controls .cards-promo-next::after {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cpath fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='48' d='M268 112l144 144-144 144M392 256H100'/%3E%3C/svg%3E");
+}
+
+@media (min-width: 551px) {
+  .cards-promo {
+    /* source: embla --slide-size 33.333% */
+    --cards-promo-visible: 3;
+  }
+
+  .cards-promo .cards-promo-controls {
+    display: flex;
+  }
+
+  /*
+   * Source puts the arrows in the section header row, just left of the "Ver todas" link
+   * (default content before the block; the section rule in styles/styles.css names it
+   * --cards-promo-view-all). Without anchor positioning the arrows stay above the list.
+   */
+  @supports (position-anchor: --cards-promo-view-all) {
+    main .section:has(> .default-content-wrapper p a) > .cards-promo-wrapper .cards-promo .cards-promo-controls {
+      position: absolute;
+      position-anchor: --cards-promo-view-all;
+      position-area: left center;
+      margin: 0 16px 0 0;
+    }
+  }
+}

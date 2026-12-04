@@ -1,0 +1,52 @@
+/*
+ * Papa John's Chile brand tokens (extracted from https://www.papajohns.cl/).
+ * html font-size is 62.5% in this project, so 1rem = 10px.
+ */
+:root {
+  /* fonts */
+  --brand-font-family: papa-sans, papa-sans-fallback, system-ui, sans-serif;
+  --brand-font-family-condensed: papa-sans-condensed, papa-sans, papa-sans-fallback, system-ui, sans-serif;
+  --brand-font-family-bold: papa-sans-bold, papa-sans, papa-sans-fallback, system-ui, sans-serif;
+  --body-font-family: var(--brand-font-family);
+  --heading-font-family: var(--brand-font-family-condensed);
+
+  /* colors */
+  --brand-green-900: #2d5d2a; /* primary dark green (links, CTA text, headings in callouts) */
+  --brand-green-600: #729270; /* muted green */
+  --brand-green-400: #65a17a; /* "Ver todas" link */
+  --brand-lime-500: #cfeb0c; /* primary CTA background */
+  --brand-lime-300: #d9ef3d; /* callout border */
+  --brand-lime-100: #f0f9b4; /* callout background */
+  --brand-red-700: #ba151a; /* brand red */
+  --brand-cream: #f6e7d8; /* text on dark green */
+  --brand-grey-text: #717171;
+  --brand-grey-heading: #333;
+  --brand-grey-eyebrow: #767676;
+  --background-color: #fff;
+  --text-color: var(--brand-grey-text);
+  --heading-color: var(--brand-grey-heading);
+  --link-color: var(--brand-green-900);
+  --link-hover-color: var(--brand-green-400);
+
+  /* heading sizes (desktop) */
+  --heading-font-size-xxl: 3rem;
+  --heading-font-size-xl: 2.3rem;
+  --heading-font-size-l: 2.4rem;
+  --heading-font-size-m: 2rem;
+  --heading-font-size-s: 1.8rem;
+  --heading-font-size-xs: 1.6rem;
+  --body-font-size-m: 1.6rem;
+  --body-font-size-s: 1.4rem;
+
+  /* layout */
+  --content-max-width: 1230px;
+  --section-spacing: 4.8rem;
+  --pill-radius: 50px;
+}
+
+@media (min-width: 600px) {
+  :root {
+    --heading-font-size-xxl: 3.6rem;
+    --heading-font-size-xl: 2.8rem;
+  }
+}

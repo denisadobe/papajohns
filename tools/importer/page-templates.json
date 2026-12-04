@@ -1,0 +1,95 @@
+{
+  "templates": [
+    {
+      "name": "home",
+      "urls": [
+        "https://www.papajohns.cl/"
+      ],
+      "representativeUrl": "https://www.papajohns.cl/",
+      "description": "Homepage: hero promo carousel, Papa Puntos callout, featured promos row, menu category tiles with SEO text and start-order CTA",
+      "blocks": [
+        {
+          "name": "carousel-hero",
+          "instances": [
+            "div._carousel-container_1be5a_2124"
+          ]
+        },
+        {
+          "name": "cards-promo",
+          "instances": [
+            "section._section_1q8rf_301 div._embla_rymlo_2101"
+          ]
+        },
+        {
+          "name": "cards-category",
+          "instances": [
+            "div._categoriesWithImages_4roo2_5"
+          ]
+        }
+      ],
+      "urlPattern": "/",
+      "sections": [
+        {
+          "id": "section-1",
+          "name": "Hero banner carousel",
+          "selector": [
+            "div._carousel-container_1be5a_2124"
+          ],
+          "style": null,
+          "blocks": [
+            "carousel-hero"
+          ],
+          "defaultContent": []
+        },
+        {
+          "id": "section-2",
+          "name": "Papa Puntos callout",
+          "selector": [
+            "div._container_1r4s4_2092"
+          ],
+          "style": "light-lime",
+          "blocks": [],
+          "defaultContent": [
+            "div._container_1r4s4_2092"
+          ]
+        },
+        {
+          "id": "section-3",
+          "name": "Promos destacadas",
+          "selector": [
+            "section._section_1q8rf_301"
+          ],
+          "style": null,
+          "blocks": [
+            "cards-promo"
+          ],
+          "defaultContent": [
+            "h1._title_1be5a_294",
+            "section._sectionHeader_yyrwl_2092 h2",
+            "section._sectionHeader_yyrwl_2092 a[href='/#Promociones']"
+          ]
+        },
+        {
+          "id": "section-4",
+          "name": "Explora nuestro menú",
+          "selector": [
+            "div.section-title",
+            "div._categoriesWithImages_4roo2_5"
+          ],
+          "style": null,
+          "blocks": [
+            "cards-category"
+          ],
+          "defaultContent": [
+            "div.section-title h2",
+            "p._description_1be5a_2167",
+            "div._stop-point_1be5a_2228 button"
+          ]
+        }
+      ]
+    }
+  ],
+  "metadata": {
+    "projectType": "da"
+  }
+}

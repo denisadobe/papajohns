@@ -1,0 +1,14 @@
+{
+  "status": "success",
+  "url": "https://www.papajohns.cl/",
+  "path": "index",
+  "timestamp": "2026-12-04T19:43:55.874Z",
+  "title": "Papa Johns Chile 🥇 Pizzas con ingredientes frescos y naturales",
+  "template": "home",
+  "blocks": [
+    "carousel-hero",
+    "cards-promo",
+    "cards-category"
+  ],
+  "importScript": "bfe16b34b363"
+}

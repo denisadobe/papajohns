@@ -1,0 +1,67 @@
+/*
+ * cards-category: "Explora nuestro menú" category tiles (source: papajohns.cl
+ * ._categoriesWithImages: flex-wrap, gap 15px, tiles calc(33.33% - 15px), image hover scale 1.03).
+ * The category label is part of the tile artwork.
+ */
+.cards-category .cards-category-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+
+  /* the source swaps to portrait mobile artwork in 2 columns; the authored content only carries
+     the wide desktop artwork, which stays legible at full width */
+  grid-template-columns: 1fr;
+  gap: 15px;
+}
+
+.cards-category .cards-category-card {
+  position: relative;
+  box-sizing: border-box;
+  min-width: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.cards-category .cards-category-image-link,
+.cards-category .cards-category-card-image {
+  display: block;
+  line-height: 0;
+}
+
+.cards-category .cards-category-card-image img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 593 / 147;
+  object-fit: cover;
+  transform: scale(1);
+  transition: transform 0.2s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cards-category .cards-category-card-image img {
+    transition: none;
+  }
+}
+
+.cards-category .cards-category-card:hover img {
+  transform: scale(1.03);
+}
+
+/* the label is part of the image; keep the title for screen readers only */
+.cards-category .cards-category-card:has(.cards-category-card-image) .cards-category-card-body {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (min-width: 551px) {
+  .cards-category .cards-category-list {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

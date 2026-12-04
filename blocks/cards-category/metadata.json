@@ -1,0 +1,25 @@
+{
+  "variantName": "cards-category",
+  "baseBlock": "cards",
+  "canonicalModel": "collection",
+  "visualCharacteristics": {
+    "purpose": "grid of linked category tiles whose label is part of the image",
+    "notes": [
+      "Grid of wide rectangular category tiles (~593x147), 3 columns desktop, 2 tablet, 1 mobile, ~12px gaps",
+      "Category name is baked into the tile image; the title text is visually hidden"
+    ]
+  },
+  "contentPattern": {
+    "structure": "cell 1 category tile image; cell 2 category title linked to the category page (visually hidden)",
+    "rows": "one row per item",
+    "notes": [
+      "One row per category tile",
+      "Cell 1: tile image (with the category name in the artwork)",
+      "Cell 2: category title linked to the category page; the image links to the same page"
+    ]
+  },
+  "options": [],
+  "memberVariantIds": [],
+  "usage": "Menu category navigation (Explora nuestro menú).",
+  "reuseGuidance": "Use for grids of linked image tiles whose label is part of the image. For visible titles/descriptions use the base cards block."
+}

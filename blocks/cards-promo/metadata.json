@@ -1,0 +1,27 @@
+{
+  "variantName": "cards-promo",
+  "baseBlock": "cards",
+  "canonicalModel": "collection",
+  "visualCharacteristics": {
+    "purpose": "horizontally scrolling row of linked square promo images, ready to carry a Commerce SKU",
+    "notes": [
+      "Horizontally scrolling row of square promo images (500x500), 3 visible on desktop, 2 on tablet, ~1.2 on mobile, scroll-snap",
+      "Prev/next arrow buttons above the row (shown only when the row overflows)",
+      "Promo text is baked into the image; the title is visually hidden"
+    ]
+  },
+  "contentPattern": {
+    "structure": "cell 1 square promo image; cell 2 title linked to the promo page, optionally followed by a \"SKU: <sku>\" paragraph",
+    "rows": "one row per item",
+    "notes": [
+      "One row per promo card",
+      "Cell 1: square promo image",
+      "Cell 2: title linked to the promo detail page (/order-builder/...); the image links to the same page",
+      "Optional extra paragraph in cell 2 'SKU: <sku>' exposes the Commerce SKU as data-sku on the card (hidden)"
+    ]
+  },
+  "options": [],
+  "memberVariantIds": [],
+  "usage": "Featured promotions slider (Promos destacadas). Section heading and 'Ver todas' link are default content above the block.",
+  "reuseGuidance": "Use for any scrolling row of linked image-only promos or products. Add 'SKU: <sku>' to bind a card to a Commerce product later without changing the model."
+}

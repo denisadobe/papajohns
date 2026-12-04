@@ -188,10 +188,65 @@ function decorateButtons(main) {
 }
 
 /**
+ * Edge Delivery converts `:icon-name:` text into `<span class="icon icon-name">` when it
+ * renders a page. Raw markup (local preview, editor fetches) still has the text, so convert
+ * any that is left.
+ * @param {Element} main The main element
+ */
+function decorateTextIcons(main) {
+  const walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) {
+    if (/:[a-z0-9-]+:/.test(walker.currentNode.nodeValue)) nodes.push(walker.currentNode);
+  }
+  nodes.forEach((node) => {
+    if (node.parentElement?.closest('pre, code, script, style')) return;
+    const parts = node.nodeValue.split(/:([a-z0-9-]+):/);
+    if (parts.length < 3) return;
+    const frag = document.createDocumentFragment();
+    parts.forEach((part, i) => {
+      if (i % 2) {
+        const span = document.createElement('span');
+        span.className = `icon icon-${part}`;
+        frag.append(span);
+      } else if (part) frag.append(part);
+    });
+    node.replaceWith(frag);
+  });
+}
+
+/**
+ * Edge Delivery applies Section Metadata server-side (style → section classes, other
+ * keys → data attributes). Raw markup (local preview, editor fetches) still contains the
+ * `section-metadata` table: apply it the same way and remove it.
+ * @param {Element} main The main element
+ */
+function applySectionMetadata(main) {
+  main.querySelectorAll(':scope > div > div.section-metadata').forEach((meta) => {
+    const section = meta.parentElement;
+    [...meta.children].forEach((row) => {
+      const [keyCell, valueCell] = row.children;
+      const key = keyCell?.textContent.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      const value = valueCell?.textContent.trim();
+      if (!key || !value) return;
+      if (key === 'style') {
+        value.split(',').map((v) => v.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-'))
+          .filter(Boolean).forEach((cls) => section.classList.add(cls));
+      } else {
+        section.dataset[key.replace(/-([a-z0-9])/g, (_, c) => c.toUpperCase())] = value;
+      }
+    });
+    meta.remove();
+  });
+}
+
+/**
  * Decorates the main element.
  * @param {Element} main The main element
  */
 export function decorateMain(main) {
+  applySectionMetadata(main);
+  decorateTextIcons(main);
   decorateLinks(main);
   decorateIcons(main);
   buildAutoBlocks(main);
