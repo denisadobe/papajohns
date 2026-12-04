@@ -32,7 +32,10 @@ export default async function decorate(block) {
   // Load Footer as Fragment
   const footerMeta = getMetadata('footer');
   const footerPath = footerMeta ? new URL(footerMeta, window.location).pathname : '/footer';
-  const fragment = await loadFragment(footerPath);
+  // In the local workspace preview, pages live under /content/ and the workspace footer is
+  // /content/footer (/footer is the published one): try it first there.
+  const fragment = (window.location.pathname.startsWith('/content/')
+    && await loadFragment(`/content${footerPath}`)) || await loadFragment(footerPath);
 
   // decorate footer DOM
   block.textContent = '';
@@ -167,6 +170,16 @@ export default async function decorate(block) {
     }
   }
   while (fragment.firstElementChild) footer.append(fragment.firstElementChild);
+
+  // Layout hooks: first section = brand column, last = copyright bar (when there are 3+),
+  // sections with a heading = link columns.
+  const sections = [...footer.querySelectorAll(':scope > .section')];
+  sections.forEach((section, i) => {
+    if (i === 0) section.classList.add('footer-brand');
+    else if (i === sections.length - 1 && sections.length > 2 && !section.querySelector('h2, h3, h4')) {
+      section.classList.add('footer-copyright');
+    } else section.classList.add('footer-links');
+  });
 
   block.append(footer);
 }

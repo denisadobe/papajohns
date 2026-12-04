@@ -1,14 +1,3 @@
-footer {
-    background-color: var(--color-neutral-100);
-    font: var(--type-body-2-default-font);
-    letter-spacing: var(--type-body-2-default-letter-spacing);
-}
-
-footer .footer > div {
-    margin: auto;
-    max-width: 1200px;
-    padding: 40px 24px 24px;
-}
 
 footer .footer p {
     margin: 0;
@@ -66,8 +55,113 @@ footer .footer p {
     margin-bottom: var(--spacing-small);
 }
 
+
+/* Papa John's Chile footer (source: https://www.papajohns.cl/) */
+footer {
+  background-color: #eaefea;
+  color: var(--brand-green-900);
+  font-family: var(--brand-font-family);
+}
+
+footer .footer > div {
+  display: grid;
+  margin: auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-medium) var(--spacing-small);
+  max-width: var(--content-max-width);
+  padding: 32px var(--spacing-small) 0;
+}
+
+footer .footer .footer-brand,
+footer .footer .footer-copyright {
+  grid-column: 1 / -1;
+}
+
+footer .footer .footer-brand .default-content-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+footer .footer .footer-brand img {
+  display: block;
+  width: 178px;
+  height: auto;
+}
+
+footer .footer .footer-brand p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.3rem;
+}
+
+footer .footer .footer-brand .icon {
+  width: 24px;
+  height: 24px;
+}
+
+footer .footer .footer-brand .icon img {
+  width: 100%;
+  height: 100%;
+}
+
+footer .footer .footer-brand p:last-child > img {
+  width: 84px;
+}
+
+footer .footer h3 {
+  margin: 0 0 10px;
+  color: var(--brand-green-900);
+  font-family: var(--brand-font-family-condensed);
+  font-size: 1.9rem;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+footer .footer .footer-links ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+footer .footer .footer-links li {
+  margin: 0 0 10px;
+  font-size: 1.3rem;
+  line-height: 1.25;
+}
+
+footer .footer .footer-links a:any-link {
+  color: var(--brand-green-600);
+  font-family: var(--brand-font-family);
+  font-size: 1.3rem;
+  font-weight: 400;
+}
+
+footer .footer .footer-links a:hover {
+  color: var(--brand-green-900);
+}
+
+footer .footer .footer-copyright {
+  margin: 24px calc(-1 * var(--spacing-small)) 0;
+  padding: 16px var(--spacing-small) 24px;
+  border-top: 1px solid #d6dcd6;
+  font-size: 1.3rem;
+  text-align: center;
+}
+
 @media (min-width: 900px) {
-    footer .footer > div {
-        padding: 40px 32px 24px;
-    }
+  footer .footer > div {
+    grid-template-columns: 260px repeat(5, minmax(0, 1fr));
+    gap: 0 24px;
+    padding: 32px var(--spacing-small) 0;
+  }
+
+  footer .footer .footer-brand {
+    grid-column: auto;
+  }
+
+  footer .footer .footer-links {
+    max-width: 140px;
+  }
 }
