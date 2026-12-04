@@ -206,7 +206,7 @@
 }
 
 /* Primary CTA: lime pill like the source "Comenzar pedido" */
-.product-details__buttons__add-to-cart .dropin-button--primary {
+.product-details .product-details__buttons__add-to-cart button.dropin-button--primary {
   min-height: 48px;
   border-radius: var(--pill-radius);
   background-color: var(--brand-lime-500);
@@ -216,17 +216,26 @@
   text-transform: uppercase;
 }
 
-.product-details__buttons__add-to-cart .dropin-button--primary:hover {
+.product-details .product-details__buttons__add-to-cart button.dropin-button--primary:hover {
   background-color: var(--brand-green-900);
   color: var(--brand-lime-500);
 }
 
-.product-details__buttons__add-to-cart .dropin-button--primary--disabled,
-.product-details__buttons__add-to-cart .dropin-button--primary:disabled {
+.product-details .product-details__buttons__add-to-cart button.dropin-button--primary--disabled,
+.product-details .product-details__buttons__add-to-cart button.dropin-button--primary:disabled {
   background-color: var(--color-neutral-300);
   color: var(--color-neutral-700);
 }
 
 .product-details__gallery img {
   border-radius: 6px;
+}
+
+/* No wishlist on the source site */
+.product-details .product-details__buttons__add-to-wishlist {
+  display: none;
+}
+
+.product-details .product-details__buttons {
+  grid-template-columns: 1fr;
 }

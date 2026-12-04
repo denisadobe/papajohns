@@ -6,6 +6,7 @@ import {
   initializeConfig,
   getListOfRootPaths,
 } from '@dropins/tools/lib/aem/configs.js';
+import { IS_UE } from './ue-utils.js';
 import { events } from '@dropins/tools/event-bus.js';
 import { FetchGraphQL } from '@dropins/tools/fetch-graphql.js';
 import {
@@ -695,7 +696,9 @@ export function getProductLink(urlKey, sku) {
  * @returns {string|null} The SKU from metadata, url, or block config
  */
 export function getProductSku() {
-  if (IS_DA || IS_EW) {
+  // In the Universal Editor the template page is edited without a SKU in the URL:
+  // use the block's defaultSku (otherwise the editor shows a 404).
+  if (IS_DA || IS_EW || IS_UE) {
     return getMetadata('sku') || getDefaultSkuFromBlock();
   }
   return getMetadata('sku') || getSkuFromUrl();
@@ -873,6 +876,14 @@ export function decorateSections(main) {
     const wrappers = [];
     let defaultContent = false;
     [...section.children].forEach((e) => {
+      if (e.tagName === 'DIV' && e.classList.contains('richtext') && e.hasAttribute('data-aue-resource')) {
+        // Universal Editor: the instrumented richtext becomes the default-content wrapper itself,
+        // so it keeps its instrumentation (ue/scripts/ue.js finds it again after an edit).
+        e.classList.replace('richtext', 'default-content-wrapper');
+        wrappers.push(e);
+        defaultContent = false;
+        return;
+      }
       if (e.classList.contains('richtext')) {
         e.removeAttribute('class');
         if (!defaultContent) {

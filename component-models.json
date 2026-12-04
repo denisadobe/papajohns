@@ -1,0 +1,787 @@
+[
+  {
+    "id": "page-metadata",
+    "fields": [
+      {
+        "component": "text",
+        "valueType": "string",
+        "name": "title",
+        "label": "Título da página"
+      },
+      {
+        "component": "text",
+        "valueType": "string",
+        "name": "description",
+        "label": "Descrição"
+      },
+      {
+        "component": "reference",
+        "valueType": "string",
+        "name": "image",
+        "label": "Imagem de compartilhamento",
+        "multi": false
+      },
+      {
+        "component": "text",
+        "valueType": "string",
+        "name": "robots",
+        "label": "Robots",
+        "description": "Controle de indexação, ex.: noindex, nofollow"
+      }
+    ]
+  },
+  {
+    "id": "image",
+    "fields": [
+      {
+        "component": "reference",
+        "name": "image",
+        "label": "Imagem",
+        "multi": false
+      },
+      {
+        "component": "text",
+        "name": "imageAlt",
+        "label": "Texto alternativo"
+      }
+    ]
+  },
+  {
+    "id": "section",
+    "fields": [
+      {
+        "component": "multiselect",
+        "name": "style",
+        "label": "Estilo",
+        "options": [
+          {
+            "name": "Destaque verde-limão (Papa Puntos)",
+            "value": "light-lime"
+          },
+          {
+            "name": "Fundo cinza claro",
+            "value": "light"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "cards",
+    "fields": []
+  },
+  {
+    "id": "card",
+    "fields": [
+      {
+        "component": "reference",
+        "valueType": "string",
+        "name": "image",
+        "label": "Imagem",
+        "multi": false
+      },
+      {
+        "component": "text",
+        "valueType": "string",
+        "name": "imageAlt",
+        "label": "Texto alternativo"
+      },
+      {
+        "component": "richtext",
+        "valueType": "string",
+        "name": "text",
+        "label": "Texto",
+        "value": ""
+      }
+    ]
+  },
+  {
+    "id": "hero",
+    "fields": [
+      {
+        "component": "reference",
+        "valueType": "string",
+        "name": "image",
+        "label": "Imagem",
+        "multi": false
+      },
+      {
+        "component": "text",
+        "valueType": "string",
+        "name": "imageAlt",
+        "label": "Texto alternativo"
+      },
+      {
+        "component": "richtext",
+        "valueType": "string",
+        "name": "text",
+        "label": "Texto",
+        "value": ""
+      }
+    ]
+  },
+  {
+    "id": "columns",
+    "fields": []
+  },
+  {
+    "id": "accordion",
+    "fields": []
+  },
+  {
+    "id": "accordion-item",
+    "fields": [
+      {
+        "component": "text",
+        "valueType": "string",
+        "name": "summary",
+        "label": "Título"
+      },
+      {
+        "component": "richtext",
+        "valueType": "string",
+        "name": "text",
+        "label": "Conteúdo",
+        "value": ""
+      }
+    ]
+  },
+  {
+    "id": "carousel",
+    "fields": []
+  },
+  {
+    "id": "carousel-slide",
+    "fields": [
+      {
+        "component": "reference",
+        "valueType": "string",
+        "name": "image",
+        "label": "Imagem",
+        "multi": false
+      },
+      {
+        "component": "text",
+        "valueType": "string",
+        "name": "imageAlt",
+        "label": "Texto alternativo"
+      },
+      {
+        "component": "richtext",
+        "valueType": "string",
+        "name": "text",
+        "label": "Texto",
+        "value": ""
+      }
+    ]
+  },
+  {
+    "id": "cards-category",
+    "fields": []
+  },
+  {
+    "id": "cards-category-item",
+    "fields": [
+      {
+        "component": "reference",
+        "valueType": "string",
+        "name": "image",
+        "label": "Imagem",
+        "multi": false
+      },
+      {
+        "component": "text",
+        "valueType": "string",
+        "name": "imageAlt",
+        "label": "Texto alternativo"
+      },
+      {
+        "component": "richtext",
+        "name": "text",
+        "label": "Nome e link da categoria",
+        "description": "O nome fica oculto visualmente (já está na imagem) mas é lido por leitores de tela."
+      }
+    ]
+  },
+  {
+    "id": "cards-promo",
+    "fields": []
+  },
+  {
+    "id": "cards-promo-item",
+    "fields": [
+      {
+        "component": "reference",
+        "valueType": "string",
+        "name": "image",
+        "label": "Imagem",
+        "multi": false
+      },
+      {
+        "component": "text",
+        "valueType": "string",
+        "name": "imageAlt",
+        "label": "Texto alternativo"
+      },
+      {
+        "component": "richtext",
+        "name": "text",
+        "label": "Título e link",
+        "description": "Título com link para a promoção. Opcional: uma linha \"SKU: 12345\" liga o card a um produto do Commerce."
+      }
+    ]
+  },
+  {
+    "id": "carousel-hero",
+    "fields": []
+  },
+  {
+    "id": "carousel-hero-item",
+    "fields": [
+      {
+        "component": "reference",
+        "valueType": "string",
+        "name": "image",
+        "label": "Imagem",
+        "multi": false
+      },
+      {
+        "component": "text",
+        "valueType": "string",
+        "name": "imageAlt",
+        "label": "Texto alternativo"
+      },
+      {
+        "component": "richtext",
+        "name": "text",
+        "label": "Link do banner (opcional)",
+        "description": "Um link aqui torna o banner inteiro clicável; o texto fica oculto."
+      }
+    ]
+  },
+  {
+    "id": "fragment",
+    "fields": [
+      {
+        "component": "text",
+        "name": "urlText",
+        "label": "Texto do link do fragmento"
+      },
+      {
+        "component": "text",
+        "name": "url",
+        "label": "URL do fragmento",
+        "required": true
+      }
+    ]
+  },
+  {
+    "id": "product-list-page",
+    "fields": [
+      {
+        "component": "text",
+        "valueType": "string",
+        "name": "urlPath",
+        "label": "Caminho da categoria (url_path no Commerce)",
+        "description": "Ex.: pizzas. Em branco = página de resultados da busca."
+      },
+      {
+        "component": "text",
+        "valueType": "string",
+        "name": "pageSize",
+        "label": "Produtos por página",
+        "description": "Padrão 9."
+      },
+      {
+        "component": "select",
+        "valueType": "string",
+        "name": "facets",
+        "label": "Filtros",
+        "options": [
+          {
+            "name": "Mostrar",
+            "value": "true"
+          },
+          {
+            "name": "Ocultar",
+            "value": "false"
+          }
+        ]
+      },
+      {
+        "component": "select",
+        "valueType": "string",
+        "name": "sort",
+        "label": "Ordenação",
+        "options": [
+          {
+            "name": "Mostrar",
+            "value": "true"
+          },
+          {
+            "name": "Ocultar",
+            "value": "false"
+          }
+        ]
+      },
+      {
+        "component": "select",
+        "valueType": "string",
+        "name": "resultsCount",
+        "label": "Contagem de resultados",
+        "options": [
+          {
+            "name": "Mostrar",
+            "value": "true"
+          },
+          {
+            "name": "Ocultar",
+            "value": "false"
+          }
+        ]
+      },
+      {
+        "component": "select",
+        "valueType": "string",
+        "name": "cardAction",
+        "label": "Botão do card",
+        "options": [
+          {
+            "name": "Adicionar ao carro",
+            "value": "cart"
+          },
+          {
+            "name": "Ver mais (vai para o produto)",
+            "value": "details"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "product-details",
+    "fields": [
+      {
+        "component": "text",
+        "valueType": "string",
+        "name": "defaultSku",
+        "label": "SKU padrão",
+        "description": "Usado quando a URL não traz o SKU (ex.: no editor)."
+      }
+    ]
+  },
+  {
+    "id": "product-recommendations",
+    "fields": [
+      {
+        "component": "text",
+        "valueType": "string",
+        "name": "recId",
+        "label": "ID da unidade de recomendação",
+        "description": "Criada em Marketing > Product Recommendations no Commerce."
+      },
+      {
+        "component": "text",
+        "valueType": "string",
+        "name": "currentSku",
+        "label": "SKU de contexto (opcional)"
+      }
+    ]
+  },
+  {
+    "id": "enrichment",
+    "fields": [
+      {
+        "component": "select",
+        "valueType": "string",
+        "name": "type",
+        "label": "Tipo",
+        "options": [
+          {
+            "name": "Produto",
+            "value": "Product"
+          },
+          {
+            "name": "Categoria",
+            "value": "category"
+          }
+        ]
+      },
+      {
+        "component": "text",
+        "valueType": "string",
+        "name": "position",
+        "label": "Posição",
+        "description": "Ex.: below-product, below-category"
+      }
+    ]
+  },
+  {
+    "id": "commerce-account-header",
+    "fields": [
+      {
+        "component": "text",
+        "valueType": "string",
+        "name": "title",
+        "label": "Título"
+      }
+    ]
+  },
+  {
+    "id": "commerce-addresses",
+    "fields": [
+      {
+        "component": "select",
+        "valueType": "string",
+        "name": "minifiedView",
+        "label": "Visão resumida",
+        "options": [
+          {
+            "name": "Sim",
+            "value": "true"
+          },
+          {
+            "name": "Não",
+            "value": "false"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "commerce-orders-list",
+    "fields": [
+      {
+        "component": "select",
+        "valueType": "string",
+        "name": "minifiedView",
+        "label": "Visão resumida",
+        "options": [
+          {
+            "name": "Sim",
+            "value": "true"
+          },
+          {
+            "name": "Não",
+            "value": "false"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "commerce-returns-list",
+    "fields": [
+      {
+        "component": "select",
+        "valueType": "string",
+        "name": "minifiedView",
+        "label": "Visão resumida",
+        "options": [
+          {
+            "name": "Sim",
+            "value": "true"
+          },
+          {
+            "name": "Não",
+            "value": "false"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "commerce-confirm-account",
+    "fields": [
+      {
+        "component": "text",
+        "valueType": "string",
+        "name": "subpage",
+        "label": "Subpágina"
+      }
+    ]
+  },
+  {
+    "id": "commerce-wishlist",
+    "fields": [
+      {
+        "component": "text",
+        "valueType": "string",
+        "name": "startShoppingUrl",
+        "label": "Link \"Começar a comprar\""
+      }
+    ]
+  },
+  {
+    "id": "commerce-mini-cart",
+    "fields": [
+      {
+        "component": "text",
+        "valueType": "string",
+        "name": "startShoppingUrl",
+        "label": "Link \"Começar a comprar\""
+      },
+      {
+        "component": "text",
+        "valueType": "string",
+        "name": "cartUrl",
+        "label": "Link do carrinho"
+      },
+      {
+        "component": "text",
+        "valueType": "string",
+        "name": "checkoutUrl",
+        "label": "Link do checkout"
+      },
+      {
+        "component": "select",
+        "valueType": "string",
+        "name": "enableUpdatingProduct",
+        "label": "Permitir editar o produto",
+        "options": [
+          {
+            "name": "Sim",
+            "value": "true"
+          },
+          {
+            "name": "Não",
+            "value": "false"
+          }
+        ]
+      },
+      {
+        "component": "select",
+        "valueType": "string",
+        "name": "undoRemoveItem",
+        "label": "Permitir desfazer remoção",
+        "options": [
+          {
+            "name": "Sim",
+            "value": "true"
+          },
+          {
+            "name": "Não",
+            "value": "false"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "commerce-cart",
+    "fields": [
+      {
+        "component": "select",
+        "valueType": "string",
+        "name": "enableItemQuantityUpdate",
+        "label": "Permitir alterar quantidade",
+        "options": [
+          {
+            "name": "Sim",
+            "value": "true"
+          },
+          {
+            "name": "Não",
+            "value": "false"
+          }
+        ]
+      },
+      {
+        "component": "select",
+        "valueType": "string",
+        "name": "enableItemRemove",
+        "label": "Permitir remover itens",
+        "options": [
+          {
+            "name": "Sim",
+            "value": "true"
+          },
+          {
+            "name": "Não",
+            "value": "false"
+          }
+        ]
+      },
+      {
+        "component": "select",
+        "valueType": "string",
+        "name": "hideHeading",
+        "label": "Ocultar título",
+        "options": [
+          {
+            "name": "Sim",
+            "value": "true"
+          },
+          {
+            "name": "Não",
+            "value": "false"
+          }
+        ]
+      },
+      {
+        "component": "select",
+        "valueType": "string",
+        "name": "enableEstimateShipping",
+        "label": "Mostrar estimativa de frete",
+        "options": [
+          {
+            "name": "Sim",
+            "value": "true"
+          },
+          {
+            "name": "Não",
+            "value": "false"
+          }
+        ]
+      },
+      {
+        "component": "text",
+        "valueType": "string",
+        "name": "checkoutUrl",
+        "label": "Link do checkout"
+      },
+      {
+        "component": "text",
+        "valueType": "string",
+        "name": "startShoppingUrl",
+        "label": "Link \"Começar a comprar\""
+      },
+      {
+        "component": "text",
+        "valueType": "string",
+        "name": "agreementName",
+        "label": "Nome do termo"
+      },
+      {
+        "component": "text",
+        "valueType": "string",
+        "name": "agreementLink",
+        "label": "Link do termo"
+      },
+      {
+        "component": "select",
+        "valueType": "string",
+        "name": "enableUpdatingProduct",
+        "label": "Permitir editar o produto",
+        "options": [
+          {
+            "name": "Sim",
+            "value": "true"
+          },
+          {
+            "name": "Não",
+            "value": "false"
+          }
+        ]
+      },
+      {
+        "component": "select",
+        "valueType": "string",
+        "name": "undoRemoveItem",
+        "label": "Permitir desfazer remoção",
+        "options": [
+          {
+            "name": "Sim",
+            "value": "true"
+          },
+          {
+            "name": "Não",
+            "value": "false"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "commerce-checkout",
+    "fields": []
+  },
+  {
+    "id": "commerce-login",
+    "fields": []
+  },
+  {
+    "id": "commerce-create-account",
+    "fields": []
+  },
+  {
+    "id": "commerce-forgot-password",
+    "fields": []
+  },
+  {
+    "id": "commerce-create-password",
+    "fields": []
+  },
+  {
+    "id": "commerce-account-sidebar",
+    "fields": []
+  },
+  {
+    "id": "commerce-customer-information",
+    "fields": []
+  },
+  {
+    "id": "commerce-customer-details",
+    "fields": []
+  },
+  {
+    "id": "commerce-order-header",
+    "fields": []
+  },
+  {
+    "id": "commerce-order-status",
+    "fields": []
+  },
+  {
+    "id": "commerce-order-product-list",
+    "fields": []
+  },
+  {
+    "id": "commerce-order-cost-summary",
+    "fields": []
+  },
+  {
+    "id": "commerce-order-comments",
+    "fields": []
+  },
+  {
+    "id": "commerce-order-returns",
+    "fields": []
+  },
+  {
+    "id": "commerce-gift-options",
+    "fields": []
+  },
+  {
+    "id": "commerce-shipping-status",
+    "fields": []
+  },
+  {
+    "id": "commerce-search-order",
+    "fields": []
+  },
+  {
+    "id": "commerce-create-return",
+    "fields": []
+  },
+  {
+    "id": "commerce-return-header",
+    "fields": []
+  },
+  {
+    "id": "commerce-seller-assisted-buying-activity",
+    "fields": []
+  },
+  {
+    "id": "commerce-seller-assisted-buying-settings",
+    "fields": []
+  },
+  {
+    "id": "commerce-checkout-success",
+    "fields": []
+  },
+  {
+    "id": "commerce-empty-cart",
+    "fields": []
+  }
+]

@@ -1,0 +1,80 @@
+{
+  "definitions": [
+    {
+      "title": "Promoções destacadas",
+      "id": "cards-promo",
+      "model": "cards-promo",
+      "filter": "cards-promo",
+      "plugins": {
+        "da": {
+          "name": "cards-promo",
+          "rows": 1,
+          "columns": 2
+        }
+      }
+    },
+    {
+      "title": "Promoção",
+      "id": "cards-promo-item",
+      "model": "cards-promo-item",
+      "plugins": {
+        "da": {
+          "rows": 1,
+          "columns": 2,
+          "fields": [
+            {
+              "name": "image",
+              "selector": "div:nth-child(1)>picture>img[src]"
+            },
+            {
+              "name": "imageAlt",
+              "selector": "div:nth-child(1)>picture>img[alt]"
+            },
+            {
+              "name": "text",
+              "selector": "div:nth-child(2)"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "models": [
+    {
+      "id": "cards-promo",
+      "fields": []
+    },
+    {
+      "id": "cards-promo-item",
+      "fields": [
+        {
+          "component": "reference",
+          "valueType": "string",
+          "name": "image",
+          "label": "Imagem",
+          "multi": false
+        },
+        {
+          "component": "text",
+          "valueType": "string",
+          "name": "imageAlt",
+          "label": "Texto alternativo"
+        },
+        {
+          "component": "richtext",
+          "name": "text",
+          "label": "Título e link",
+          "description": "Título com link para a promoção. Opcional: uma linha \"SKU: 12345\" liga o card a um produto do Commerce."
+        }
+      ]
+    }
+  ],
+  "filters": [
+    {
+      "id": "cards-promo",
+      "components": [
+        "cards-promo-item"
+      ]
+    }
+  ]
+}

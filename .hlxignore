@@ -16,3 +16,5 @@ plugins/experimentation/documentation/images/*
 sync-block-collection.sh
 catalog/
 tools/importer/
+ue/models/
+ue/build-json.mjs

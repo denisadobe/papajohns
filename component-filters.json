@@ -1,0 +1,95 @@
+[
+  {
+    "id": "main",
+    "components": [
+      "section"
+    ]
+  },
+  {
+    "id": "section",
+    "components": [
+      "text",
+      "image",
+      "fragment",
+      "carousel-hero",
+      "cards-promo",
+      "cards-category",
+      "cards",
+      "hero",
+      "columns",
+      "accordion",
+      "carousel",
+      "product-list-page",
+      "product-details",
+      "product-recommendations",
+      "enrichment",
+      "commerce-cart",
+      "commerce-mini-cart",
+      "commerce-checkout",
+      "commerce-checkout-success",
+      "commerce-login",
+      "commerce-create-account",
+      "commerce-forgot-password",
+      "commerce-create-password",
+      "commerce-confirm-account",
+      "commerce-account-header",
+      "commerce-account-sidebar",
+      "commerce-addresses",
+      "commerce-orders-list",
+      "commerce-returns-list",
+      "commerce-wishlist",
+      "commerce-customer-information",
+      "commerce-customer-details",
+      "commerce-order-header",
+      "commerce-order-status",
+      "commerce-order-product-list",
+      "commerce-order-cost-summary",
+      "commerce-order-comments",
+      "commerce-order-returns",
+      "commerce-gift-options",
+      "commerce-shipping-status",
+      "commerce-search-order",
+      "commerce-create-return",
+      "commerce-return-header",
+      "commerce-seller-assisted-buying-activity",
+      "commerce-seller-assisted-buying-settings",
+      "commerce-empty-cart"
+    ]
+  },
+  {
+    "id": "cards",
+    "components": [
+      "card"
+    ]
+  },
+  {
+    "id": "accordion",
+    "components": [
+      "accordion-item"
+    ]
+  },
+  {
+    "id": "carousel",
+    "components": [
+      "carousel-slide"
+    ]
+  },
+  {
+    "id": "cards-category",
+    "components": [
+      "cards-category-item"
+    ]
+  },
+  {
+    "id": "cards-promo",
+    "components": [
+      "cards-promo-item"
+    ]
+  },
+  {
+    "id": "carousel-hero",
+    "components": [
+      "carousel-hero-item"
+    ]
+  }
+]

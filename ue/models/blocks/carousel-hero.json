@@ -1,0 +1,80 @@
+{
+  "definitions": [
+    {
+      "title": "Carrossel de banners (hero)",
+      "id": "carousel-hero",
+      "model": "carousel-hero",
+      "filter": "carousel-hero",
+      "plugins": {
+        "da": {
+          "name": "carousel-hero",
+          "rows": 1,
+          "columns": 2
+        }
+      }
+    },
+    {
+      "title": "Banner",
+      "id": "carousel-hero-item",
+      "model": "carousel-hero-item",
+      "plugins": {
+        "da": {
+          "rows": 1,
+          "columns": 2,
+          "fields": [
+            {
+              "name": "image",
+              "selector": "div:nth-child(1)>picture>img[src]"
+            },
+            {
+              "name": "imageAlt",
+              "selector": "div:nth-child(1)>picture>img[alt]"
+            },
+            {
+              "name": "text",
+              "selector": "div:nth-child(2)"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "models": [
+    {
+      "id": "carousel-hero",
+      "fields": []
+    },
+    {
+      "id": "carousel-hero-item",
+      "fields": [
+        {
+          "component": "reference",
+          "valueType": "string",
+          "name": "image",
+          "label": "Imagem",
+          "multi": false
+        },
+        {
+          "component": "text",
+          "valueType": "string",
+          "name": "imageAlt",
+          "label": "Texto alternativo"
+        },
+        {
+          "component": "richtext",
+          "name": "text",
+          "label": "Link do banner (opcional)",
+          "description": "Um link aqui torna o banner inteiro clicável; o texto fica oculto."
+        }
+      ]
+    }
+  ],
+  "filters": [
+    {
+      "id": "carousel-hero",
+      "components": [
+        "carousel-hero-item"
+      ]
+    }
+  ]
+}

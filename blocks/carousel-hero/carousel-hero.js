@@ -128,6 +128,11 @@ function bindEvents(block) {
   // block-level listeners survive re-decoration (the block element is reused): bind once
   if (block.dataset.carouselHeroBound) return;
   block.dataset.carouselHeroBound = 'true';
+  // Universal Editor: show the slide the author selected (see ue/scripts/ue.js)
+  block.addEventListener('carousel-hero:show', (e) => {
+    stopAutoplay(block);
+    showSlide(block, e.detail?.index || 0);
+  });
   ['mouseenter', 'focusin'].forEach((evt) => block.addEventListener(evt, () => stopAutoplay(block)));
   ['mouseleave', 'focusout'].forEach((evt) => block.addEventListener(evt, (e) => {
     if (evt === 'focusout' && block.contains(e.relatedTarget)) return;

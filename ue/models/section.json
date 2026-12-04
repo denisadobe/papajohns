@@ -1,0 +1,90 @@
+{
+  "definitions": [
+    {
+      "title": "Seção",
+      "id": "section",
+      "plugins": {
+        "da": {
+          "unsafeHTML": "<div></div>"
+        }
+      },
+      "filter": "section",
+      "model": "section"
+    }
+  ],
+  "models": [
+    {
+      "id": "section",
+      "fields": [
+        {
+          "component": "multiselect",
+          "name": "style",
+          "label": "Estilo",
+          "options": [
+            {
+              "name": "Destaque verde-limão (Papa Puntos)",
+              "value": "light-lime"
+            },
+            {
+              "name": "Fundo cinza claro",
+              "value": "light"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "filters": [
+    {
+      "id": "section",
+      "components": [
+        "text",
+        "image",
+        "fragment",
+        "carousel-hero",
+        "cards-promo",
+        "cards-category",
+        "cards",
+        "hero",
+        "columns",
+        "accordion",
+        "carousel",
+        "product-list-page",
+        "product-details",
+        "product-recommendations",
+        "enrichment",
+        "commerce-cart",
+        "commerce-mini-cart",
+        "commerce-checkout",
+        "commerce-checkout-success",
+        "commerce-login",
+        "commerce-create-account",
+        "commerce-forgot-password",
+        "commerce-create-password",
+        "commerce-confirm-account",
+        "commerce-account-header",
+        "commerce-account-sidebar",
+        "commerce-addresses",
+        "commerce-orders-list",
+        "commerce-returns-list",
+        "commerce-wishlist",
+        "commerce-customer-information",
+        "commerce-customer-details",
+        "commerce-order-header",
+        "commerce-order-status",
+        "commerce-order-product-list",
+        "commerce-order-cost-summary",
+        "commerce-order-comments",
+        "commerce-order-returns",
+        "commerce-gift-options",
+        "commerce-shipping-status",
+        "commerce-search-order",
+        "commerce-create-return",
+        "commerce-return-header",
+        "commerce-seller-assisted-buying-activity",
+        "commerce-seller-assisted-buying-settings",
+        "commerce-empty-cart"
+      ]
+    }
+  ]
+}

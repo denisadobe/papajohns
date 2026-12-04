@@ -1,0 +1,80 @@
+{
+  "definitions": [
+    {
+      "title": "Categorias do menu",
+      "id": "cards-category",
+      "model": "cards-category",
+      "filter": "cards-category",
+      "plugins": {
+        "da": {
+          "name": "cards-category",
+          "rows": 1,
+          "columns": 2
+        }
+      }
+    },
+    {
+      "title": "Categoria",
+      "id": "cards-category-item",
+      "model": "cards-category-item",
+      "plugins": {
+        "da": {
+          "rows": 1,
+          "columns": 2,
+          "fields": [
+            {
+              "name": "image",
+              "selector": "div:nth-child(1)>picture>img[src]"
+            },
+            {
+              "name": "imageAlt",
+              "selector": "div:nth-child(1)>picture>img[alt]"
+            },
+            {
+              "name": "text",
+              "selector": "div:nth-child(2)"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "models": [
+    {
+      "id": "cards-category",
+      "fields": []
+    },
+    {
+      "id": "cards-category-item",
+      "fields": [
+        {
+          "component": "reference",
+          "valueType": "string",
+          "name": "image",
+          "label": "Imagem",
+          "multi": false
+        },
+        {
+          "component": "text",
+          "valueType": "string",
+          "name": "imageAlt",
+          "label": "Texto alternativo"
+        },
+        {
+          "component": "richtext",
+          "name": "text",
+          "label": "Nome e link da categoria",
+          "description": "O nome fica oculto visualmente (já está na imagem) mas é lido por leitores de tela."
+        }
+      ]
+    }
+  ],
+  "filters": [
+    {
+      "id": "cards-category",
+      "components": [
+        "cards-category-item"
+      ]
+    }
+  ]
+}
