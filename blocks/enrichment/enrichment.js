@@ -40,8 +40,20 @@ export default async function decorate(block) {
     const index = await fetchIndex('enrichment/enrichment');
     const matchingFragments = index.data
       .filter((fragment) => Object.keys(filters).every((filterKey) => {
-        const values = JSON.parse(fragment[filterKey]);
-        return values.includes(filters[filterKey]);
+        // The index returns multi-value properties as arrays; older indexes
+        // returned them as JSON-encoded strings. Accept both.
+        const raw = fragment[filterKey];
+        let values = [];
+        if (Array.isArray(raw)) {
+          values = raw;
+        } else if (typeof raw === 'string' && raw.trim()) {
+          try {
+            values = JSON.parse(raw);
+          } catch {
+            values = raw.split(',').map((v) => v.trim());
+          }
+        }
+        return Array.isArray(values) && values.includes(filters[filterKey]);
       }))
       .map((fragment) => fragment.path);
 
