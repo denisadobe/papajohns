@@ -70,6 +70,7 @@ A visibility filter `{ attribute: 'visibility', in: ['Search', 'Catalog, Search'
 | `facets` | `true` | `false` removes the filters button and the Facets container (single-column grid) |
 | `sort` | `true` | `false` removes the SortBy container |
 | `resultsCount` | `true` | `false` hides the "N resultados" text |
+| `skus` | — | Comma-separated SKUs: lists exactly these products (works with or without `urlpath`; with both, the filters combine) |
 | `cardAction` | `cart` | `details` replaces add to cart / wishlist on each card with a "Ver más" button linking to the product page (`Global.ViewProductDetails`) |
 
 Known gap: product cards cannot show the short description yet. `shortDescription` exists in the

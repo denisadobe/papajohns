@@ -6,7 +6,7 @@
       "model": "product-list-page",
       "plugins": {
         "da": {
-          "unsafeHTML": "<div class=\"product-list-page\"><div><div>urlPath</div><div></div></div><div><div>pageSize</div><div></div></div><div><div>facets</div><div></div></div><div><div>sort</div><div></div></div><div><div>resultsCount</div><div></div></div><div><div>cardAction</div><div></div></div></div>",
+          "unsafeHTML": "<div class=\"product-list-page\"><div><div>urlPath</div><div></div></div><div><div>pageSize</div><div></div></div><div><div>facets</div><div></div></div><div><div>sort</div><div></div></div><div><div>resultsCount</div><div></div></div><div><div>cardAction</div><div></div></div><div><div>skus</div><div></div></div></div>",
           "fields": [
             {
               "name": "urlPath",
@@ -31,6 +31,10 @@
             {
               "name": "cardAction",
               "selector": "div:nth-child(6)>div:nth-child(2)"
+            },
+            {
+              "name": "skus",
+              "selector": "div:nth-child(7)>div:nth-child(2)"
             }
           ]
         }
@@ -588,6 +592,13 @@
               "value": "details"
             }
           ]
+        },
+        {
+          "component": "text",
+          "valueType": "string",
+          "name": "skus",
+          "label": "SKUs (lista opcional)",
+          "description": "Separados por vírgula. Mostra exatamente estes produtos; use enquanto a categoria não existir no Commerce. Com caminho da categoria preenchido, os dois filtros se somam."
         }
       ]
     },

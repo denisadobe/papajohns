@@ -35,6 +35,9 @@ export default async function decorate(block) {
   const showResultsCount = !isOff(config.resultscount);
   // "details": the card action links to the product page instead of adding to cart.
   const cardAction = String(config.cardaction || 'cart').trim().toLowerCase();
+  // Optional curated list of SKUs (comma or line separated): lists exactly these products,
+  // e.g. while the category doesn't exist yet. Combined with urlPath when both are set.
+  const productSkus = String(config.skus || '').split(/[\s,;]+/).map((s) => s.trim()).filter(Boolean);
   block.classList.toggle('product-list-page--no-facets', !showFacets);
   block.classList.toggle('product-list-page--no-sort', !showSort);
 
@@ -77,15 +80,18 @@ export default async function decorate(block) {
   window.history.replaceState({}, '', normalizedUrl.toString());
 
   // Request search based on the page type on block load
-  if (config.urlpath) {
-    // If it's a category page...
+  if (config.urlpath || productSkus.length) {
+    // If it's a category page (or a curated list of SKUs)...
     await search({
       phrase: '', // search all products in the category
       currentPage: searchState.currentPage,
       pageSize,
-      sort: searchState?.sort?.length ? searchState.sort : [{ attribute: 'position', direction: 'DESC' }],
+      // position only exists inside a category; a SKU-only list keeps the default order
+      sort: searchState?.sort?.length ? searchState.sort
+        : (config.urlpath ? [{ attribute: 'position', direction: 'DESC' }] : []),
       filter: [
-        { attribute: 'categoryPath', eq: config.urlpath }, // Add category filter
+        ...(config.urlpath ? [{ attribute: 'categoryPath', eq: config.urlpath }] : []), // category
+        ...(productSkus.length ? [{ attribute: 'sku', in: productSkus }] : []), // curated SKUs
         // Always add visibility filter to the request
         visibilityFilter,
         ...userFilters,

@@ -355,6 +355,13 @@
             "value": "details"
           }
         ]
+      },
+      {
+        "component": "text",
+        "valueType": "string",
+        "name": "skus",
+        "label": "SKUs (lista opcional)",
+        "description": "Separados por vírgula. Mostra exatamente estes produtos; use enquanto a categoria não existir no Commerce. Com caminho da categoria preenchido, os dois filtros se somam."
       }
     ]
   },
