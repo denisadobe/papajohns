@@ -28,6 +28,15 @@ export default async function decorate(block) {
 
   const config = readBlockConfig(block);
   const pageSize = parseInt(config.pagesize, 10) || 9;
+  // Authorable options (default: everything on, as on the search page).
+  const isOff = (value) => /^(false|no|off|0)$/i.test(String(value ?? '').trim());
+  const showFacets = !isOff(config.facets);
+  const showSort = !isOff(config.sort);
+  const showResultsCount = !isOff(config.resultscount);
+  // "details": the card action links to the product page instead of adding to cart.
+  const cardAction = String(config.cardaction || 'cart').trim().toLowerCase();
+  block.classList.toggle('product-list-page--no-facets', !showFacets);
+  block.classList.toggle('product-list-page--no-sort', !showSort);
 
   const fragment = document.createRange().createContextualFragment(`
     <div class="search__wrapper">
@@ -128,9 +137,21 @@ export default async function decorate(block) {
     return button;
   };
 
+  const getDetailsButton = (product) => {
+    const button = document.createElement('div');
+    UI.render(Button, {
+      'aria-label': `${labels.Global?.ViewProductDetails ?? 'Ver más'} ${product.name || product.sku}`,
+      children: labels.Global?.ViewProductDetails ?? 'Ver más',
+      href: getProductLink(product.urlKey, product.sku),
+      variant: 'primary',
+      size: 'medium',
+    })(button);
+    return button;
+  };
+
   await Promise.all([
-    // Sort By
-    provider.render(SortBy, {})($productSort),
+    // Sort By (removed when the author turns it off)
+    showSort ? provider.render(SortBy, {})($productSort) : null,
 
     // Pagination
     provider.render(Pagination, {
@@ -140,18 +161,17 @@ export default async function decorate(block) {
       },
     })($pagination),
 
-    // View Facets Button
-    UI.render(Button, {
+    // View Facets Button + Facets (removed when the author turns facets off)
+    showFacets ? UI.render(Button, {
       children: labels.Global?.Filters,
       icon: Icon({ source: 'Burger' }),
       variant: 'secondary',
       onClick: () => {
         $facets.classList.toggle('search__facets--visible');
       },
-    })($viewFacets),
+    })($viewFacets) : null,
 
-    // Facets
-    provider.render(Facets, {})($facets),
+    showFacets ? provider.render(Facets, {})($facets) : null,
     // Product List
     provider.render(SearchResults, {
       routeProduct: (product) => getProductLink(product.urlKey, product.sku),
@@ -175,6 +195,15 @@ export default async function decorate(block) {
         ProductActions: (ctx) => {
           const actionsWrapper = document.createElement('div');
           actionsWrapper.className = 'product-discovery-product-actions';
+          if (cardAction === 'details') {
+            const detailsBtn = getDetailsButton(ctx.product);
+            detailsBtn.className = 'product-discovery-product-actions__details';
+            actionsWrapper.appendChild(detailsBtn);
+            // replaceWith: the actions area has no native content to keep; it is fully authored
+            // (same as the boilerplate add-to-cart actions below).
+            ctx.replaceWith(actionsWrapper);
+            return;
+          }
           // Add to Cart Button
           const addToCartBtn = getAddToCartButton(ctx.product);
           addToCartBtn.className = 'product-discovery-product-actions__add-to-cart';
@@ -187,6 +216,7 @@ export default async function decorate(block) {
           })($wishlistToggle);
           actionsWrapper.appendChild(addToCartBtn);
           actionsWrapper.appendChild($wishlistToggle);
+          // replaceWith: boilerplate actions (add to cart + wishlist) replace the empty slot.
           ctx.replaceWith(actionsWrapper);
         },
       },
@@ -200,15 +230,25 @@ export default async function decorate(block) {
     block.classList.toggle('product-list-page--empty', totalCount === 0);
 
     // Results Info
-    $resultInfo.innerHTML = payload.request?.phrase
-      ? `${totalCount} results found for <strong>"${payload.request.phrase}"</strong>.`
-      : `${totalCount} results found.`;
+    if (showResultsCount) {
+      const resultsLabel = labels.Global?.SearchResultsCount ?? '{count} resultados';
+      const count = resultsLabel.replace('{count}', totalCount);
+      $resultInfo.textContent = '';
+      if (payload.request?.phrase) {
+        const strong = document.createElement('strong');
+        strong.textContent = `"${payload.request.phrase}"`;
+        $resultInfo.append(`${count} ${labels.Global?.SearchResultsFor ?? 'para'} `, strong);
+      } else {
+        $resultInfo.append(count);
+      }
+    }
 
     // Update the view facets button with the number of filters
-    if (payload.request.filter.length > 0) {
-      $viewFacets.querySelector('button').setAttribute('data-count', payload.request.filter.length);
-    } else {
-      $viewFacets.querySelector('button').removeAttribute('data-count');
+    const viewFacetsButton = $viewFacets.querySelector('button');
+    if (viewFacetsButton && payload.request.filter.length > 0) {
+      viewFacetsButton.setAttribute('data-count', payload.request.filter.length);
+    } else if (viewFacetsButton) {
+      viewFacetsButton.removeAttribute('data-count');
     }
   }, { eager: true });
 

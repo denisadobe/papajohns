@@ -62,3 +62,18 @@ A visibility filter `{ attribute: 'visibility', in: ['Search', 'Catalog, Search'
 
 - **Search API errors**: Initial `search()` calls are wrapped in `.catch()`; errors are logged with `console.error('Error searching for products', e)`. The block does not show an inline error UI; the dropin may show its own state.
 - **Missing payload**: Result count and filter-count updates guard with `payload.result?.totalCount`, `payload.request?.phrase`, and `payload.request.filter.length` where appropriate.
+
+## Papa John's options (added)
+
+| Key | Default | Effect |
+|---|---|---|
+| `facets` | `true` | `false` removes the filters button and the Facets container (single-column grid) |
+| `sort` | `true` | `false` removes the SortBy container |
+| `resultsCount` | `true` | `false` hides the "N resultados" text |
+| `cardAction` | `cart` | `details` replaces add to cart / wishlist on each card with a "Ver más" button linking to the product page (`Global.ViewProductDetails`) |
+
+Known gap: product cards cannot show the short description yet. `shortDescription` exists in the
+drop-in's Product model but is not part of the `ProductView` search fragment. Add it with a
+`build.mjs` `overrideGQLOperations` entry for `@dropins/storefront-product-discovery`
+(`fragment ProductView on ProductSearchItem { productView { shortDescription } }`), run
+`npm run install:dropins`, then render it from the `ProductName` slot with `appendSibling`.

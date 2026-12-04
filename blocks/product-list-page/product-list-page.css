@@ -121,3 +121,121 @@
         justify-content: flex-end;
     }
 }
+
+/* Layout without facets/sort (authored facets=false / sort=false): single column grid */
+@media only screen and (min-width: 768px) {
+    .block.product-list-page.product-list-page--no-facets .search__wrapper {
+        grid-template-areas:
+            "result-info product-sort"
+            "product-list product-list"
+            "pagination pagination";
+        grid-template-columns: 1fr auto;
+    }
+}
+
+.block.product-list-page.product-list-page--no-facets .search__view-facets,
+.block.product-list-page.product-list-page--no-facets .search__facets,
+.block.product-list-page.product-list-page--no-sort .search__product-sort {
+    display: none;
+}
+
+.block.product-list-page .search__result-info:empty {
+    display: none;
+}
+
+/* Papa John's product cards: horizontal white card, image left, name / price / action right */
+.block.product-list-page .product-discovery-product-list__grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
+}
+
+.block.product-list-page .dropin-product-item-card {
+    display: grid;
+    grid-template-columns: 128px 1fr;
+    grid-template-rows: 1fr;
+    gap: 0;
+    overflow: hidden;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    background-color: #fff;
+}
+
+.block.product-list-page .dropin-product-item-card__image-container {
+    grid-row: 1;
+    aspect-ratio: 1;
+    margin: 0;
+    border-radius: 0;
+}
+
+.block.product-list-page .dropin-product-item-card__image-container img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.block.product-list-page .dropin-product-item-card__content {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    align-items: flex-start;
+    min-width: 0;
+    padding: 12px;
+    text-align: left;
+}
+
+.block.product-list-page .dropin-product-item-card__content > * {
+    justify-content: flex-start;
+    max-width: 100%;
+}
+
+.block.product-list-page .dropin-product-item-card__title,
+.block.product-list-page .dropin-product-item-card__title a {
+    overflow: hidden;
+    color: var(--brand-green-900);
+    font-family: var(--brand-font-family-condensed);
+    font-size: 1.8rem;
+    font-weight: 400;
+    line-height: 1.1;
+    text-transform: uppercase;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.block.product-list-page .dropin-product-item-card__price .dropin-price {
+    color: var(--brand-grey-text);
+    font-family: var(--brand-font-family);
+    font-size: 1.3rem;
+}
+
+.block.product-list-page .dropin-product-item-card__action {
+    margin-top: auto;
+}
+
+.block.product-list-page .product-discovery-product-actions__details a {
+    min-height: 30px;
+    padding: 4px 16px;
+    border-radius: var(--pill-radius);
+    background-color: var(--brand-green-900);
+    color: #fff;
+    font-family: var(--brand-font-family-condensed);
+    font-size: 1.5rem;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+}
+
+.block.product-list-page .product-discovery-product-actions__details a:hover {
+    background-color: var(--color-brand-600);
+    text-decoration: none;
+}
+
+@media only screen and (min-width: 640px) {
+    .block.product-list-page .product-discovery-product-list__grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media only screen and (min-width: 1024px) {
+    .block.product-list-page .product-discovery-product-list__grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
