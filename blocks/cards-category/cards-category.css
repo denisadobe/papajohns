@@ -51,8 +51,16 @@
 }
 
 /* the label is part of the image; keep the title for screen readers only */
+
+/* the hidden title is positioned inside its card, so it can't widen the page */
+.cards-category .cards-category-card:has(.cards-category-card-image) {
+  position: relative;
+}
+
 .cards-category .cards-category-card:has(.cards-category-card-image) .cards-category-card-body {
   position: absolute;
+  top: 0;
+  left: 0;
   width: 1px;
   height: 1px;
   overflow: hidden;

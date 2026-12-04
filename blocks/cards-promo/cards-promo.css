@@ -47,8 +47,16 @@
 }
 
 /* title kept for a11y and as the link source; promo text is baked into the image */
+
+/* the hidden title is positioned inside its card, so it can't widen the page */
+.cards-promo .cards-promo-card:has(.cards-promo-card-image) {
+  position: relative;
+}
+
 .cards-promo .cards-promo-card:has(.cards-promo-card-image) .cards-promo-card-body {
   position: absolute;
+  top: 0;
+  left: 0;
   width: 1px;
   height: 1px;
   overflow: hidden;
