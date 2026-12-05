@@ -14,10 +14,10 @@
  */
 const PLP_BLOCK = 'product-list-page';
 const PLP_CATEGORY_FIELD = 'urlPath';
-// The Commerce environment (ACCS sandbox) has no pizza category yet: the grid lists the pizza
-// SKUs instead. When a "Pizzas" category exists, set PLP_CATEGORY to its url_path and clear PLP_SKUS.
-const PLP_CATEGORY = '';
-const PLP_SKUS = 'SUPPER01, THEWORKS, POLBBQ01, TODCARN1, ITALIANA, NAPCHER1, CORDILL1, BOOMJAM1, PANPP002, CROSPP01';
+// Pizza category in the Commerce environment (ACCS sandbox). PLP_SKUS can list products
+// explicitly instead (e.g. before a category exists); with both set, the filters combine.
+const PLP_CATEGORY = 'pizzas';
+const PLP_SKUS = '';
 // Public host of the new site (absolute URLs in JSON-LD).
 const SITE_ORIGIN = 'https://main--papajohns--denisadobe.aem.live';
 
