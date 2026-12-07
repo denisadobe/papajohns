@@ -179,6 +179,22 @@ export default async function decorate(block) {
     enableQuantityUpdate: enableQuantityUpdate === 'true' ? { removeOnZero: true } : false,
 
     slots: {
+      // Drawer title from its own placeholder (Cart.MiniCart.heading, e.g. "Tu pedido"),
+      // so the cart page keeps Cart.Cart.heading ("Carro de compras (n)").
+      Heading: (ctx) => {
+        const label = placeholders?.Cart?.MiniCart?.heading;
+        if (!label) return;
+        const format = (count) => label
+          .replace(/\s*\(?\{count\}\)?/, count ? ` (${count})` : '')
+          .trim();
+        const heading = document.createElement('h2');
+        heading.className = 'cart-cart-summary-list__heading-text';
+        heading.textContent = format(ctx.count);
+        ctx.onRender((next) => { heading.textContent = format(next.count); });
+        // replaceWith: the default heading text is fixed to Cart.Cart.heading (shared with the cart page)
+        ctx.replaceWith(heading);
+      },
+
       Thumbnail: (ctx) => {
         const { item, defaultImageProps } = ctx;
         const anchorWrapper = document.createElement('a');
