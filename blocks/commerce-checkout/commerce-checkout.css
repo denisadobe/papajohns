@@ -296,3 +296,52 @@
         margin-top: 0;
     }
 }
+
+/* Papa John's checkout: each step is a white bordered card, like the source */
+/* stylelint-disable no-descending-specificity -- theme layer over the block's base rules */
+.commerce-checkout .checkout__heading {
+    display: none;
+}
+
+.commerce-checkout .checkout__login,
+.commerce-checkout .checkout__shipping-form,
+.commerce-checkout .checkout__delivery,
+.commerce-checkout .checkout__payment-methods,
+.commerce-checkout .checkout__billing-form:not(:empty),
+.commerce-checkout .checkout__order-summary,
+.commerce-checkout .checkout__cart-summary {
+    box-sizing: border-box;
+    padding: 16px;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    background: #fff;
+}
+
+.commerce-checkout .checkout__bill-to-shipping {
+    padding: 0 16px;
+}
+
+.commerce-checkout .checkout__aside .cart-order-summary,
+.commerce-checkout .checkout__aside .cart-cart-summary-list,
+.commerce-checkout .checkout__aside .cart-cart-summary-list__background--secondary {
+    padding: 0;
+    background: transparent;
+}
+
+.commerce-checkout .checkout__block h2,
+.commerce-checkout .checkout__block .dropin-header-container__title,
+.commerce-checkout .cart-summary-list__heading-text,
+.commerce-checkout .cart-order-summary__heading {
+    color: var(--heading-color);
+    font-family: var(--heading-font-family);
+    font-size: 2rem;
+    font-weight: 500;
+    text-transform: uppercase;
+}
+
+.commerce-checkout .checkout__place-order .dropin-button--primary {
+    width: 100%;
+    min-height: 50px;
+    font-size: 1.9rem;
+}
+/* stylelint-enable no-descending-specificity */

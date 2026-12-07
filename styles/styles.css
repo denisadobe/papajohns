@@ -183,6 +183,15 @@ footer {
   grid-row: 3;
 }
 
+/* Checkout page: focused layout (header.js sets body.checkout-mode) — no category bar, no footer */
+body.checkout-mode header {
+  height: 8rem;
+}
+
+body.checkout-mode footer {
+  display: none;
+}
+
 header .header,
 footer .footer {
   visibility: hidden;

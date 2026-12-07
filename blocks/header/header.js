@@ -725,6 +725,37 @@ export default async function decorate(block) {
     toggleMenu(nav, navSections, false);
   });
 
+  // Desktop: after scrolling past the header, it compacts into one sticky row
+  // (logo + category pills + tools), like the source site
+  let compactTicking = false;
+  const updateCompact = () => {
+    compactTicking = false;
+    document.body.classList.toggle('header-compact', isDesktop.matches && window.scrollY > 140);
+  };
+  window.addEventListener('scroll', () => {
+    if (compactTicking) return;
+    compactTicking = true;
+    window.requestAnimationFrame(updateCompact);
+  }, { passive: true });
+  isDesktop.addEventListener('change', updateCompact);
+  updateCompact();
+
+  // Checkout: focused header (back arrow + centered logo, no menu, tools or footer)
+  if (document.querySelector('main .commerce-checkout')) {
+    document.body.classList.add('checkout-mode');
+    const back = document.createElement('a');
+    back.className = 'nav-checkout-back';
+    back.href = rootLink('/pizzas');
+    back.setAttribute('aria-label', labels.Global?.BackToMenu ?? 'Volver al menú');
+    back.addEventListener('click', (e) => {
+      if (document.referrer && new URL(document.referrer).origin === window.location.origin) {
+        e.preventDefault();
+        window.history.back();
+      }
+    });
+    nav.prepend(back);
+  }
+
   // hamburger for mobile
   const hamburger = document.createElement('div');
   hamburger.classList.add('nav-hamburger');
