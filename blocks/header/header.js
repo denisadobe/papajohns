@@ -343,8 +343,21 @@ export default async function decorate(block) {
     await withLoadingState(minicartPanel, cartButton, async () => {
       const miniCartMeta = getMetadata('mini-cart');
       const miniCartPath = miniCartMeta ? new URL(miniCartMeta, window.location).pathname : '/mini-cart';
-      const miniCartFragment = await loadFragment(miniCartPath);
+      const miniCartFragment = (window.location.pathname.startsWith('/content/')
+        && await loadFragment(`/content${miniCartPath}`)) || await loadFragment(miniCartPath);
       minicartPanel.append(miniCartFragment.firstElementChild);
+      // Papa John's "Tu pedido" drawer: close button (the title is the mini-cart heading)
+      const closeMiniCart = document.createElement('button');
+      closeMiniCart.type = 'button';
+      closeMiniCart.className = 'minicart-panel__close';
+      closeMiniCart.setAttribute('aria-label', labels.Global?.Close ?? 'Cerrar');
+      closeMiniCart.addEventListener('click', (e) => {
+        e.stopPropagation();
+        // eslint-disable-next-line no-use-before-define
+        toggleMiniCart(false);
+        cartButton.focus();
+      });
+      minicartPanel.prepend(closeMiniCart);
     });
   }
 
@@ -360,9 +373,18 @@ export default async function decorate(block) {
       'aria-expanded',
       minicartPanel.classList.contains('nav-tools-panel--show') ? 'true' : 'false',
     );
+    document.body.classList.toggle('minicart-open', minicartPanel.classList.contains('nav-tools-panel--show'));
   }
 
   cartButton.addEventListener('click', () => toggleMiniCart(!minicartPanel.classList.contains('nav-tools-panel--show')));
+
+  // Esc closes the "Tu pedido" drawer
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && minicartPanel.classList.contains('nav-tools-panel--show')) {
+      toggleMiniCart(false);
+      cartButton.focus();
+    }
+  });
 
   // Cart Item Counter
   let previousCartQuantity;

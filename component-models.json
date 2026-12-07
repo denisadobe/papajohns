@@ -571,6 +571,22 @@
             "value": "false"
           }
         ]
+      },
+      {
+        "component": "select",
+        "valueType": "string",
+        "name": "enableItemQuantityUpdate",
+        "label": "Permitir alterar quantidade (+/-)",
+        "options": [
+          {
+            "name": "Sim",
+            "value": "true"
+          },
+          {
+            "name": "Não",
+            "value": "false"
+          }
+        ]
       }
     ]
   },

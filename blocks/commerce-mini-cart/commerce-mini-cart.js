@@ -31,6 +31,7 @@ export default async function decorate(block) {
     'checkout-url': checkoutURL = '',
     'enable-updating-product': enableUpdatingProduct = 'false',
     'undo-remove-item': undo = 'false',
+    'enable-item-quantity-update': enableQuantityUpdate = 'false',
   } = readBlockConfig(block);
 
   // Get translations for custom messages
@@ -174,6 +175,8 @@ export default async function decorate(block) {
     routeCheckout: checkoutURL ? () => rootLink(checkoutURL) : undefined,
     routeProduct: createProductLink,
     undo: undo === 'true',
+    // +/- steppers on each item (Papa John's "Tu pedido"); 0 removes the item
+    enableQuantityUpdate: enableQuantityUpdate === 'true' ? { removeOnZero: true } : false,
 
     slots: {
       Thumbnail: (ctx) => {

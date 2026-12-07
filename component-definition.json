@@ -545,7 +545,7 @@
           "model": "commerce-mini-cart",
           "plugins": {
             "da": {
-              "unsafeHTML": "<div class=\"commerce-mini-cart\"><div><div>Start Shopping URL</div><div></div></div><div><div>Cart URL</div><div></div></div><div><div>Checkout URL</div><div></div></div><div><div>Enable Updating Product</div><div></div></div><div><div>Undo Remove Item</div><div></div></div></div>",
+              "unsafeHTML": "<div class=\"commerce-mini-cart\"><div><div>Start Shopping URL</div><div></div></div><div><div>Cart URL</div><div></div></div><div><div>Checkout URL</div><div></div></div><div><div>Enable Updating Product</div><div></div></div><div><div>Undo Remove Item</div><div></div></div><div><div>Enable Item Quantity Update</div><div></div></div></div>",
               "fields": [
                 {
                   "name": "startShoppingUrl",
@@ -566,6 +566,10 @@
                 {
                   "name": "undoRemoveItem",
                   "selector": "div:nth-child(5)>div:nth-child(2)"
+                },
+                {
+                  "name": "enableItemQuantityUpdate",
+                  "selector": "div:nth-child(6)>div:nth-child(2)"
                 }
               ]
             }

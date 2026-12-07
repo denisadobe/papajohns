@@ -1240,4 +1240,123 @@ header .nav-categories-bar .nav-category-external a:any-link {
     padding: 8px 0;
   }
 }
+
+/* Mini-cart as the Papa John's "Tu pedido" drawer (full height, right side, dimmed page) */
+body.minicart-open {
+  overflow: hidden;
+}
+
+header nav .minicart-panel.nav-tools-panel {
+  position: fixed;
+  inset: 0 0 0 auto;
+  z-index: 1000;
+  width: min(100%, 400px);
+  height: 100dvh;
+  max-height: none;
+  padding: 0;
+  overflow-y: auto;
+  border-radius: 0;
+  background: #fff;
+  box-shadow: 0 0 0 100vmax rgb(0 0 0 / 45%);
+}
+
+header nav .minicart-panel .minicart-panel__close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 2;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #f0f0f0;
+  cursor: pointer;
+}
+
+header nav .minicart-panel .minicart-panel__close::before,
+header nav .minicart-panel .minicart-panel__close::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 12px;
+  height: 1.5px;
+  background: var(--brand-grey-heading);
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+header nav .minicart-panel .minicart-panel__close::after {
+  transform: translate(-50%, -50%) rotate(-45deg);
+}
+
+header nav .minicart-panel .cart-mini-cart {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  max-height: none;
+  min-height: 0;
+  padding: 0;
+}
+
+header nav .minicart-panel .cart-mini-cart__products {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+}
+
+header nav .minicart-panel .cart-cart-summary-list__heading-text,
+header nav .minicart-panel .cart-cart-summary-list__heading h2 {
+  margin: 0;
+  padding-right: 40px;
+  color: var(--brand-green-900);
+  font-family: var(--heading-font-family);
+  font-size: 2.4rem;
+  font-weight: 500;
+  text-transform: uppercase;
+}
+
+header nav .minicart-panel .cart-cart-summary-list__heading-divider {
+  display: none;
+}
+
+header nav .minicart-panel .dropin-cart-item__title,
+header nav .minicart-panel .dropin-cart-item__title a {
+  color: var(--heading-color);
+  font-family: var(--heading-font-family);
+  font-size: 1.7rem;
+  text-transform: uppercase;
+}
+
+/* footer: subtotal + "Continuar al pago" stuck at the bottom like the source */
+header nav .minicart-panel .cart-mini-cart__footer {
+  padding: 16px;
+  border-top: 1px solid #ececec;
+  background: #fff;
+  box-shadow: 0 -4px 12px rgb(0 0 0 / 6%);
+}
+
+/* the source has no separate cart page link in the drawer */
+header nav .minicart-panel .cart-mini-cart__footer :is(a, button).dropin-button:not(.dropin-button--primary) {
+  display: none;
+}
+
+header nav .minicart-panel .cart-mini-cart__footer .dropin-button--primary {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  min-height: 50px;
+  border-radius: var(--pill-radius);
+  background: var(--brand-green-900);
+  color: #fff;
+  font-family: var(--brand-font-family-condensed);
+  font-size: 1.9rem;
+  text-transform: uppercase;
+}
+
+header nav .minicart-panel .cart-mini-cart__footer .dropin-button--primary:hover {
+  background: var(--color-brand-600);
+  color: #fff;
+}
+
 /* stylelint-enable no-descending-specificity, no-duplicate-selectors */
