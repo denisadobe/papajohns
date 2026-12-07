@@ -158,6 +158,15 @@ export default async function decorate(block) {
       : `${labels.Global?.PriceFrom ?? 'Desde'} ${formatPrice(from ?? 0)}`;
     button.textContent = (simple != null || from != null) ? priceText : (labels.Global?.OrderNow ?? 'Pedir');
     button.setAttribute('aria-label', `${labels.Global?.OrderNow ?? 'Pedir'} ${product.name || product.sku}`);
+    // Out of stock in Commerce (shown when "Display Out of Stock Products" = Yes): greyed card,
+    // "Agotado" pill, builder not opened
+    if (product.inStock === false) {
+      const soldOut = labels.Global?.SoldOut ?? 'Agotado';
+      button.disabled = true;
+      button.classList.add('product-discovery-product-actions__builder--sold-out');
+      button.textContent = soldOut;
+      button.setAttribute('aria-label', `${product.name || product.sku}: ${soldOut}`);
+    }
     return button;
   };
   const openBuilder = async (sku, urlKey) => {
@@ -175,6 +184,7 @@ export default async function decorate(block) {
       const trigger = card?.querySelector('[data-sku]');
       if (!trigger) return;
       e.preventDefault();
+      if (trigger.disabled) return; // sold out
       openBuilder(trigger.dataset.sku, trigger.dataset.urlKey);
     });
   }

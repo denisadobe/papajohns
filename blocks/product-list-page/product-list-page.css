@@ -277,3 +277,26 @@
     outline: 2px solid var(--brand-green-900);
     outline-offset: 2px;
 }
+
+/* Sold out (Commerce inStock = false): greyed card, "Agotado" pill, not clickable */
+.block.product-list-page .product-discovery-product-actions__builder--sold-out,
+.block.product-list-page .product-discovery-product-actions__builder--sold-out:hover {
+    background-color: #e5e7eb;
+    color: #6b7280;
+    cursor: not-allowed;
+}
+
+.block.product-list-page.product-list-page--builder .dropin-product-item-card:has(.product-discovery-product-actions__builder--sold-out) {
+    border-color: #ececec;
+    cursor: default;
+}
+
+.block.product-list-page .dropin-product-item-card:has(.product-discovery-product-actions__builder--sold-out) img {
+    filter: grayscale(1);
+    opacity: 0.55;
+}
+
+.block.product-list-page .dropin-product-item-card:has(.product-discovery-product-actions__builder--sold-out) .dropin-product-item-card__title,
+.block.product-list-page .dropin-product-item-card:has(.product-discovery-product-actions__builder--sold-out) .dropin-product-item-card__title a {
+    color: #9ca3af;
+}
