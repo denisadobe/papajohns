@@ -1,0 +1,361 @@
+/* Product builder drawer (Papa John's style), see commerce-product-drawer.js */
+body.product-drawer-open {
+  overflow: hidden;
+}
+
+dialog.product-drawer {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: 100%;
+  max-width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: transparent;
+}
+
+dialog.product-drawer::backdrop {
+  background: rgb(0 0 0 / 45%);
+}
+
+.product-drawer > .product-drawer__panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  margin-left: auto;
+  background: #fff;
+  color: var(--brand-grey-heading);
+  font-family: var(--brand-font-family);
+}
+
+.product-drawer__close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid #e5e7eb;
+  border-radius: 50%;
+  background: #fff;
+  cursor: pointer;
+}
+
+.product-drawer__close::before,
+.product-drawer__close::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 10px;
+  height: 1.5px;
+  background: var(--brand-grey-heading);
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.product-drawer__close::after {
+  transform: translate(-50%, -50%) rotate(-45deg);
+}
+
+.product-drawer__body {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Hero: product photo with the name over it */
+.product-drawer__hero {
+  position: relative;
+  aspect-ratio: 370 / 296;
+  overflow: hidden;
+  background: linear-gradient(180deg, #0d4a2b 0%, #0b3d24 100%);
+}
+
+.product-drawer__image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.product-drawer__image--empty {
+  background:
+    radial-gradient(circle at 50% 55%, rgb(255 255 255 / 12%) 0 32%, transparent 33%),
+    linear-gradient(180deg, #0d4a2b 0%, #0b3d24 100%);
+}
+
+.product-drawer__hero::after {
+  content: '';
+  position: absolute;
+  inset: 45% 0 0;
+  background: linear-gradient(180deg, transparent, rgb(0 0 0 / 55%));
+}
+
+.product-drawer__title {
+  position: absolute;
+  right: 16px;
+  bottom: 14px;
+  left: 16px;
+  z-index: 1;
+  margin: 0;
+  color: #fff;
+  font-family: var(--brand-font-family-bold);
+  font-size: 2.4rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-transform: none;
+}
+
+.product-drawer__content {
+  padding: 16px 16px 24px;
+}
+
+.product-drawer__description {
+  margin: 0 0 16px;
+  color: var(--brand-grey-text);
+  font-size: 1.6rem;
+  line-height: 1.4;
+}
+
+.product-drawer__alert:empty {
+  display: none;
+}
+
+.product-drawer__details {
+  margin: 20px 0 0;
+  font-size: 1.4rem;
+}
+
+/* Option groups (configurable / bundle options and customizable options) */
+.product-drawer .pdp-swatches__field,
+.product-drawer .pdp-customizable-options__field,
+.product-drawer__customizable-options fieldset {
+  margin: 0 0 18px;
+  padding: 0;
+  border: 0;
+}
+
+.product-drawer .pdp-swatches__field__label,
+.product-drawer__customizable-options legend,
+.product-drawer__customizable-options label:first-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 6px;
+  color: var(--heading-color);
+  font-family: var(--heading-font-family);
+  font-size: 1.8rem;
+  font-weight: 500;
+  text-transform: uppercase;
+}
+
+/* text swatches (sizes) as full-width rows with the radio on the left */
+.product-drawer .pdp-swatches__options {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.product-drawer .dropin-text-swatch__container {
+  position: relative;
+  border-bottom: 1px solid #ececec;
+}
+
+.product-drawer .dropin-text-swatch__label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  padding: 10px 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--brand-grey-heading);
+  font-family: var(--brand-font-family);
+  font-size: 1.7rem;
+  font-weight: 400;
+  justify-content: flex-start;
+  text-align: left;
+  text-transform: none;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.product-drawer .dropin-text-swatch__label::before {
+  content: '';
+  flex: 0 0 auto;
+  width: 13px;
+  height: 13px;
+  border: 1px solid #9ca3af;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.product-drawer .dropin-text-swatch:checked + .dropin-text-swatch__label {
+  border: 0;
+  background: none;
+  color: var(--brand-green-400);
+  box-shadow: none;
+}
+
+.product-drawer .dropin-text-swatch:checked + .dropin-text-swatch__label::before {
+  border-color: var(--brand-green-400);
+  background: radial-gradient(circle, var(--brand-green-400) 0 45%, #fff 50%);
+}
+
+/* out-of-stock values: visible but not selectable (e.g. a missing ingredient) */
+.product-drawer .dropin-text-swatch:disabled + .dropin-text-swatch__label,
+.product-drawer input:disabled + label,
+.product-drawer [aria-disabled="true"] {
+  color: #b5b5b5;
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
+
+/* native radios / checkboxes / selects rendered by the drop-ins */
+.product-drawer input[type="radio"],
+.product-drawer input[type="checkbox"] {
+  accent-color: var(--brand-green-400);
+}
+
+.product-drawer select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 1.6rem;
+}
+
+/* Footer: quantity + add button with the price */
+.product-drawer__footer {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  border-top: 1px solid #ececec;
+  background: #fff;
+  box-shadow: 0 -4px 12px rgb(0 0 0 / 6%);
+}
+
+.product-drawer__quantity {
+  flex: 0 0 auto;
+  width: 112px;
+}
+
+.product-drawer__quantity .dropin-incrementer,
+.product-drawer__quantity .dropin-incrementer__content {
+  width: 100%;
+  min-width: 0;
+}
+
+.product-drawer__quantity .dropin-incrementer__content {
+  border: 0;
+}
+
+.product-drawer__quantity .dropin-incrementer__input {
+  width: 32px;
+  min-width: 0;
+  padding: 0;
+  font-size: 1.6rem;
+  text-align: center;
+}
+
+.product-drawer__quantity .dropin-incrementer__button-container button {
+  border: 1.5px solid var(--brand-green-400);
+  border-radius: 50%;
+  color: var(--brand-green-400);
+}
+
+.product-drawer__add {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 50px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: var(--pill-radius);
+  background: var(--brand-green-900);
+  color: #fff;
+  font-family: var(--brand-font-family-condensed);
+  font-size: 1.9rem;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.product-drawer__add:hover {
+  background: var(--color-brand-600);
+}
+
+.product-drawer__add:disabled {
+  background: #a8b8a7;
+  cursor: not-allowed;
+}
+
+.product-drawer__add-price,
+.product-drawer__add-price .pdp-price {
+  display: flex;
+  align-items: center;
+  margin: 0;
+}
+
+.product-drawer__add-price .dropin-price,
+.product-drawer__add-price .pdp-price-range,
+.product-drawer__add-price .pdp-price__amount {
+  color: #fff;
+  font-family: var(--brand-font-family-condensed);
+  font-size: 1.9rem;
+}
+
+.product-drawer__add-price .pdp-price-range__label {
+  color: #fff;
+}
+
+.product-drawer__loading {
+  height: 100%;
+  min-height: 300px;
+  background: linear-gradient(90deg, #f3f4f6 25%, #e5e7eb 50%, #f3f4f6 75%) 0 0 / 200% 100%;
+  animation: product-drawer-shimmer 1.2s linear infinite;
+}
+
+@keyframes product-drawer-shimmer {
+  to { background-position: -200% 0; }
+}
+
+.product-drawer__error {
+  padding: 60px 20px;
+  color: var(--color-alert-800);
+  text-align: center;
+}
+
+@media (min-width: 600px) {
+  .product-drawer > .product-drawer__panel {
+    width: 370px;
+  }
+}
+
+/* slide in from the right */
+dialog.product-drawer[open] > .product-drawer__panel {
+  animation: product-drawer-in 0.25s ease-out;
+}
+
+@keyframes product-drawer-in {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog.product-drawer[open] > .product-drawer__panel {
+    animation: none;
+  }
+}

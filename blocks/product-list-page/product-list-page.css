@@ -239,3 +239,41 @@
         grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 }
+
+/* Builder mode (cardAction=builder): the whole card opens the product builder drawer;
+   the action is the price pill (source: "FAMILIAR: $16.900") */
+.block.product-list-page.product-list-page--builder .dropin-product-item-card {
+    cursor: pointer;
+    transition: border-color 0.15s ease;
+}
+
+.block.product-list-page.product-list-page--builder .dropin-product-item-card:hover {
+    border-color: var(--brand-green-900);
+}
+
+.block.product-list-page.product-list-page--builder .dropin-product-item-card__price {
+    display: none;
+}
+
+.block.product-list-page .product-discovery-product-actions__builder {
+    min-height: 32px;
+    padding: 4px 16px;
+    border: 0;
+    border-radius: var(--pill-radius);
+    background-color: var(--brand-green-900);
+    color: #fff;
+    font-family: var(--brand-font-family-condensed);
+    font-size: 1.6rem;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    cursor: pointer;
+}
+
+.block.product-list-page .product-discovery-product-actions__builder:hover {
+    background-color: var(--color-brand-600);
+}
+
+.block.product-list-page .product-discovery-product-actions__builder:focus-visible {
+    outline: 2px solid var(--brand-green-900);
+    outline-offset: 2px;
+}

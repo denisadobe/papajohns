@@ -194,7 +194,7 @@ export default {
       ['facets', 'false'],
       ['sort', 'false'],
       ['resultsCount', 'false'],
-      ['cardAction', 'details'],
+      ['cardAction', 'builder'],
       ['skus', PLP_SKUS],
     ], document);
 

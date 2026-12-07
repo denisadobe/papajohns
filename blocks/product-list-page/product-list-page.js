@@ -39,6 +39,7 @@ export default async function decorate(block) {
   // e.g. while the category doesn't exist yet. Combined with urlPath when both are set.
   const productSkus = String(config.skus || '').split(/[\s,;]+/).map((s) => s.trim()).filter(Boolean);
   block.classList.toggle('product-list-page--no-facets', !showFacets);
+  block.classList.toggle('product-list-page--builder', cardAction === 'builder');
   block.classList.toggle('product-list-page--no-sort', !showSort);
 
   const fragment = document.createRange().createContextualFragment(`
@@ -143,6 +144,41 @@ export default async function decorate(block) {
     return button;
   };
 
+  // "builder": the card opens the product builder drawer (configure + add without leaving the list)
+  const formatPrice = (value) => `$${new Intl.NumberFormat('es-CL', { maximumFractionDigits: 2 }).format(value)}`;
+  const getBuilderButton = (product) => {
+    const simple = product.price?.final?.amount?.value;
+    const from = product.priceRange?.minimum?.final?.amount?.value;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'product-discovery-product-actions__builder';
+    button.dataset.sku = product.sku;
+    button.dataset.urlKey = product.urlKey || '';
+    const priceText = simple != null ? formatPrice(simple)
+      : `${labels.Global?.PriceFrom ?? 'Desde'} ${formatPrice(from ?? 0)}`;
+    button.textContent = (simple != null || from != null) ? priceText : (labels.Global?.OrderNow ?? 'Pedir');
+    button.setAttribute('aria-label', `${labels.Global?.OrderNow ?? 'Pedir'} ${product.name || product.sku}`);
+    return button;
+  };
+  const openBuilder = async (sku, urlKey) => {
+    const drawerModule = '../../scripts/components/commerce-product-drawer/commerce-product-drawer.js';
+    const { default: openProductDrawer } = await import(drawerModule);
+    openProductDrawer({ sku, urlKey });
+  };
+  if (cardAction === 'builder') {
+    // the whole card opens the builder (like the source); links stay in the markup for SEO and
+    // for opening the product page in a new tab (modified clicks are left alone)
+    $productList.addEventListener('click', (e) => {
+      const modified = e.metaKey || e.ctrlKey || e.shiftKey || e.altKey;
+      if (e.defaultPrevented || e.button !== 0 || modified) return;
+      const card = e.target.closest('.dropin-product-item-card');
+      const trigger = card?.querySelector('[data-sku]');
+      if (!trigger) return;
+      e.preventDefault();
+      openBuilder(trigger.dataset.sku, trigger.dataset.urlKey);
+    });
+  }
+
   const getDetailsButton = (product) => {
     const button = document.createElement('div');
     UI.render(Button, {
@@ -201,6 +237,12 @@ export default async function decorate(block) {
         ProductActions: (ctx) => {
           const actionsWrapper = document.createElement('div');
           actionsWrapper.className = 'product-discovery-product-actions';
+          if (cardAction === 'builder') {
+            actionsWrapper.appendChild(getBuilderButton(ctx.product));
+            // replaceWith: the actions area has no native content to keep; it is fully authored.
+            ctx.replaceWith(actionsWrapper);
+            return;
+          }
           if (cardAction === 'details') {
             const detailsBtn = getDetailsButton(ctx.product);
             detailsBtn.className = 'product-discovery-product-actions__details';
