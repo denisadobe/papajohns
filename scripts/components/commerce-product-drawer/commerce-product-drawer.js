@@ -174,7 +174,8 @@ function toBuilderModel(product) {
       hidden: /^base\b/i.test(o.title.trim()),
       // required choice where every value is priced (e.g. sizes): show the price itself;
       // otherwise prices are add-ons ("+$1.940")
-      absolutePrices: !!o.required && values.length > 0 && values.every((v) => v.price > 0),
+      absolutePrices: !!o.required && !o.multi && values.length > 0
+        && values.every((v) => v.price > 0),
       values,
     };
   });
@@ -215,7 +216,8 @@ function renderBundleBuilder({
     || 'USD';
   const options = toBuilderModel(product);
   const visible = options.filter((o) => !o.hidden);
-  const mainOptions = visible.filter((o) => o.required).slice(0, MAIN_SCREEN_OPTIONS);
+  // screen 1: the first required single choices (size, crust)
+  const mainOptions = visible.filter((o) => o.required && !o.multi).slice(0, MAIN_SCREEN_OPTIONS);
   const hasMore = visible.some((o) => !mainOptions.includes(o));
   const selection = initialSelection(options);
   let quantity = 1;
@@ -258,7 +260,8 @@ function renderBundleBuilder({
 
   /* rows: one per bundle item; the same option can appear on both screens */
   function rowMarkup(o, v, screen) {
-    const multiple = !o.required;
+    // checkboxes for multi-select options and for optional single choices
+    const multiple = o.multi || !o.required;
     const row = el('div', 'product-drawer__row');
     row.dataset.option = o.id;
     row.dataset.value = v.id;
