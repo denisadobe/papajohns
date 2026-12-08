@@ -27,6 +27,21 @@ await initializeDropin(async () => {
   // Initialize cart
   return initializers.mountImmediately(initialize, {
     langDefinitions,
+    models: {
+      CartModel: {
+        // Pizza bundles: keep each bundle item's quantity ("Doble" = 2), which the default
+        // model drops. Read by scripts/components/commerce-bundle-summary.
+        transformer: (data) => ({
+          bundleSummaries: Object.fromEntries((data?.itemsV2?.items ?? data?.items ?? [])
+            .filter((item) => item?.__typename === 'BundleCartItem' && item.bundle_options?.length)
+            .map((item) => [item.uid, item.bundle_options.map((option) => ({
+              label: option.label,
+              values: (option.values ?? [])
+                .map((v) => ({ label: v.label, quantity: v.quantity ?? 1 })),
+            }))])),
+        }),
+      },
+    },
     features: {
       isFreeGiftsCartPriceRulesEnabled: isFreeGiftsEnabled(),
     },

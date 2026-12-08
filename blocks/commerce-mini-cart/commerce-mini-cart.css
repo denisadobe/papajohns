@@ -27,6 +27,81 @@
     display: none;
 }
 
+/* "Tu pedido" items (Papa John's): name, one-line summary, total and a round stepper */
+.commerce-mini-cart .dropin-cart-item {
+    padding: 16px 0;
+    border-bottom: 1px solid #ececec;
+}
+
+.commerce-mini-cart .dropin-cart-item__image img {
+    border-radius: 8px;
+}
+
+.commerce-mini-cart .dropin-cart-item__sku,
+.commerce-mini-cart .dropin-cart-item__price {
+    display: none;
+}
+
+.commerce-mini-cart .dropin-cart-item__wrapper:has(.bundle-summary) > .dropin-cart-item__configurations {
+    display: none;
+}
+
+.commerce-mini-cart .bundle-summary {
+    margin: 4px 0 0;
+    color: #6f6f6f;
+    font-family: var(--brand-font-family);
+    font-size: 1.4rem;
+    font-weight: 400;
+    line-height: 1.4;
+}
+
+.commerce-mini-cart .dropin-cart-item__row-total .dropin-price {
+    color: var(--brand-grey-heading);
+    font-family: var(--brand-font-family-bold);
+    font-size: 1.6rem;
+}
+
+.commerce-mini-cart .dropin-incrementer,
+.commerce-mini-cart .dropin-incrementer__content {
+    width: auto;
+    min-width: 0;
+}
+
+.commerce-mini-cart .dropin-incrementer__content {
+    gap: 8px;
+    border: 0;
+    background: transparent;
+}
+
+.commerce-mini-cart .dropin-incrementer__button-container {
+    width: auto;
+}
+
+.commerce-mini-cart .dropin-incrementer__decrease-button,
+.commerce-mini-cart .dropin-incrementer__increase-button {
+    width: 32px;
+    height: 32px;
+    border: 2px solid var(--brand-green-900);
+    border-radius: 50%;
+    background: #fff;
+    color: var(--brand-green-900);
+}
+
+.commerce-mini-cart .dropin-incrementer__decrease-button:disabled {
+    border-color: #c9dccb;
+    color: #c9dccb;
+}
+
+.commerce-mini-cart .dropin-incrementer__input {
+    width: 28px;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-size: 1.6rem;
+    text-align: center;
+}
+
 .cart-item-promotion-label {
     font: var(--type-details-caption-1-font);
     letter-spacing: var(--type-details-caption-1-letter-spacing);

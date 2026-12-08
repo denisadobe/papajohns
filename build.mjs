@@ -5,7 +5,23 @@ overrideGQLOperations([
   {
     npm: '@dropins/storefront-cart',
     skipFragments: ['DOWNLOADABLE_CART_ITEMS_FRAGMENT'],
-    operations: [],
+    operations: [
+      // Pizza bundles: the quantity of each bundle item ("Doble" = 2), used for the cart
+      // item summary (see scripts/initializers/cart.js and blocks/commerce-mini-cart)
+      `
+      fragment CART_ITEM_FRAGMENT on CartItemInterface {
+        ... on BundleCartItem {
+          bundle_options {
+            uid
+            values {
+              uid
+              quantity
+            }
+          }
+        }
+      }
+      `,
+    ],
   },
   {
     npm: '@dropins/storefront-order',

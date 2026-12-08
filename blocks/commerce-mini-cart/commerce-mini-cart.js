@@ -12,6 +12,7 @@ import { h } from '@dropins/tools/preact.js';
 
 import createModal from '../modal/modal.js';
 import createMiniPDP from '../../scripts/components/commerce-mini-pdp/commerce-mini-pdp.js';
+import renderBundleSummary from '../../scripts/components/commerce-bundle-summary/commerce-bundle-summary.js';
 
 // Initializers
 import '../../scripts/initializers/cart.js';
@@ -233,6 +234,10 @@ export default async function decorate(block) {
           ctx.appendChild(editLinkContainer);
         }
       },
+
+      // pizzas (bundles): "Familiar · Masa Maestra · Pepperoni doble" instead of the
+      // option list (which can't show "Doble" or hide the stock-control "Base" option)
+      ProductAttributes: (ctx) => renderBundleSummary(ctx, placeholders),
 
       Footer: (ctx) => {
         renderCartItemPromotions(ctx);

@@ -62,7 +62,7 @@ const e = `
   from
   to
   message
-}`, r = (`fragment GIFT_WRAPPING_FRAGMENT on GiftWrapping {
+}`, r = `fragment GIFT_WRAPPING_FRAGMENT on GiftWrapping {
   __typename
   uid
   design
@@ -73,7 +73,7 @@ const e = `
     value
     currency
   }
-}`), n = `fragment AVAILABLE_GIFT_WRAPPING_FRAGMENT on GiftWrapping {
+}`, n = `fragment AVAILABLE_GIFT_WRAPPING_FRAGMENT on GiftWrapping {
   __typename
   uid
   design
@@ -85,7 +85,7 @@ const e = `
     currency
     value
   }
-}`, l = `fragment CART_ITEM_FRAGMENT on CartItemInterface {
+}`, l = (`fragment CART_ITEM_FRAGMENT on CartItemInterface {
   __typename
   uid
   quantity
@@ -265,6 +265,7 @@ const e = `
       values {
         uid
         label
+        quantity
       }
     }
   }
@@ -287,7 +288,7 @@ ${_}
 ${a}
 ${r}
 ${i}
-${n}`, u = `fragment CART_FRAGMENT on Cart {
+${n}`), u = `fragment CART_FRAGMENT on Cart {
   id
   has_available_free_gifts
   total_quantity
