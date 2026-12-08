@@ -346,9 +346,13 @@ function renderBundleBuilder({
       });
     });
     const missing = missingRequired();
-    $add.disabled = !!missing;
-    $addLabel.textContent = missing ? `${t.choose} ${missing.group.toLowerCase()}` : t.add;
-    $addPrice.textContent = missing ? '' : formatPrice(total() * quantity);
+    // sold out: the pizza itself, or a hidden Base item (e.g. no pepperoni left)
+    const soldOut = product.inStock === false || options
+      .some((o) => o.hidden && o.required && !o.values.some((v) => v.inStock));
+    $add.disabled = soldOut || !!missing;
+    if (soldOut) $addLabel.textContent = t.soldOut;
+    else $addLabel.textContent = missing ? `${t.choose} ${missing.group.toLowerCase()}` : t.add;
+    $addPrice.textContent = soldOut || missing ? '' : formatPrice(total() * quantity);
     $quantity.querySelector('.product-drawer__qty-value').textContent = String(quantity);
     $quantity.querySelector('[data-step="-1"]').disabled = quantity <= 1;
     $quantity.querySelector('[data-step="1"]').disabled = quantity >= MAX_QTY;
