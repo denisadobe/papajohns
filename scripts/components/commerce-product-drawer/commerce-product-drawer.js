@@ -56,9 +56,13 @@ function plainText(html) {
   return div.textContent.trim();
 }
 
+// format follows the Commerce currency: CLP "$16.900", USD "$17.99"
+let currency = 'USD';
 function formatPrice(value) {
-  const digits = Number.isInteger(value) ? 0 : 2;
-  return `$${new Intl.NumberFormat('es-CL', { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value)}`;
+  if (currency === 'CLP') {
+    return `$${new Intl.NumberFormat('es-CL', { maximumFractionDigits: 0 }).format(value)}`;
+  }
+  return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(value);
 }
 
 function imageUrl(url) {
@@ -206,6 +210,9 @@ function renderBundleBuilder({
   const $addLabel = drawer.querySelector('.product-drawer__add-label');
   const $addPrice = drawer.querySelector('.product-drawer__add-price');
 
+  currency = product.priceRange?.minimum?.final?.amount?.currency
+    || product.options?.[0]?.values?.[0]?.product?.price?.final?.amount?.currency
+    || 'USD';
   const options = toBuilderModel(product);
   const visible = options.filter((o) => !o.hidden);
   const mainOptions = visible.filter((o) => o.required).slice(0, MAIN_SCREEN_OPTIONS);
@@ -237,8 +244,15 @@ function renderBundleBuilder({
     return sum + items.reduce((s, v) => s + v.price * chosen.get(v.id), 0);
   }, 0);
 
+  // hidden "Base" items are always in the pizza: the first priced choice (the size) shows the
+  // pizza price including them, e.g. Familiar $15.99 + Base Pepperoni $2.00 -> "$17.99"
+  const baseCost = options.filter((o) => o.hidden).reduce((sum, o) => sum + o.values
+    .filter((v) => selection.get(o.id).has(v.id))
+    .reduce((s, v) => s + v.price * selection.get(o.id).get(v.id), 0), 0);
+  const sizeOption = options.find((o) => !o.hidden && o.absolutePrices);
+
   function priceText(o, v) {
-    if (o.absolutePrices) return formatPrice(v.price);
+    if (o.absolutePrices) return formatPrice(v.price + (o === sizeOption ? baseCost : 0));
     return v.price > 0 ? `+${formatPrice(v.price)}` : '';
   }
 

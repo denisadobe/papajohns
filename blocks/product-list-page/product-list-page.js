@@ -145,17 +145,22 @@ export default async function decorate(block) {
   };
 
   // "builder": the card opens the product builder drawer (configure + add without leaving the list)
-  const formatPrice = (value) => `$${new Intl.NumberFormat('es-CL', { maximumFractionDigits: 2 }).format(value)}`;
+  // format follows the Commerce currency: CLP "$16.900", USD "$17.99"
+  const formatPrice = (value, currency = 'USD') => (currency === 'CLP'
+    ? `$${new Intl.NumberFormat('es-CL', { maximumFractionDigits: 0 }).format(value)}`
+    : new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(value));
   const getBuilderButton = (product) => {
     const simple = product.price?.final?.amount?.value;
     const from = product.priceRange?.minimum?.final?.amount?.value;
+    const currency = product.price?.final?.amount?.currency
+      || product.priceRange?.minimum?.final?.amount?.currency || 'USD';
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'product-discovery-product-actions__builder';
     button.dataset.sku = product.sku;
     button.dataset.urlKey = product.urlKey || '';
-    const priceText = simple != null ? formatPrice(simple)
-      : `${labels.Global?.PriceFrom ?? 'Desde'} ${formatPrice(from ?? 0)}`;
+    const priceText = simple != null ? formatPrice(simple, currency)
+      : `${labels.Global?.PriceFrom ?? 'Desde'} ${formatPrice(from ?? 0, currency)}`;
     button.textContent = (simple != null || from != null) ? priceText : (labels.Global?.OrderNow ?? 'Pedir');
     button.setAttribute('aria-label', `${labels.Global?.OrderNow ?? 'Pedir'} ${product.name || product.sku}`);
     // Out of stock in Commerce (shown when "Display Out of Stock Products" = Yes): greyed card,
