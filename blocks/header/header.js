@@ -772,4 +772,11 @@ export default async function decorate(block) {
   // prevent mobile nav behavior on window resize
   toggleMenu(nav, navSections, isDesktop.matches);
   isDesktop.addEventListener('change', () => toggleMenu(nav, navSections, isDesktop.matches));
+
+  // "¿Delivery o retiro?" bar (pizzerías and coverage from the App Builder app), not on checkout
+  if (!document.body.classList.contains('checkout-mode')) {
+    import('../../scripts/components/fulfillment/fulfillment.js')
+      .then(({ default: initFulfillmentBar }) => initFulfillmentBar())
+      .catch(() => {});
+  }
 }

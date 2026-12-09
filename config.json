@@ -36,7 +36,8 @@
           "rootCategory": "2"
         }
       },
-      "commerce-free-gifts-enabled": true
+      "commerce-free-gifts-enabled": true,
+      "papajohns-stores-endpoint": "https://285361-portoservicoapp-papajohns.adobeio-static.net/api/v1/web/papajohns"
     }
   }
 }
