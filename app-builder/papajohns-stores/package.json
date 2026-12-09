@@ -1,0 +1,31 @@
+{
+  "name": "papajohns-stores",
+  "version": "1.0.0",
+  "private": true,
+  "description": "App Builder app: Papa John's pizzerías (Commerce admin screen), delivery coverage and order assignment",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@adobe/aio-sdk": "^6.0.0",
+    "@adobe/exc-app": "^1.6.2",
+    "@adobe/react-spectrum": "^3.47.2",
+    "@adobe/uix-core": "^1.1.10",
+    "@adobe/uix-guest": "^1.1.10",
+    "@spectrum-icons/workflow": "^4.3.1",
+    "core-js": "^3.49.0",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "react-error-boundary": "^3.1.4",
+    "react-router-dom": "^6.8.1",
+    "regenerator-runtime": "^0.14.1"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.28.5",
+    "@babel/plugin-transform-react-jsx": "^7.27.1",
+    "@babel/preset-env": "^7.28.5"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

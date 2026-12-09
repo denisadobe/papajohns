@@ -1,0 +1,126 @@
+name: Deploy App Builder (papajohns-stores)
+
+# Deploys app-builder/papajohns-stores to the App Builder workspace described by the
+# AIO_WORKSPACE_JSON secret (the JSON downloaded from Developer Console > workspace > Download all).
+# Optional secrets: MAPBOX_TOKEN (address autocomplete), NOTIFY_WEBHOOK_URL (Slack/Teams).
+# Optional repository variable: COMMERCE_BASE_URL (Commerce REST base, ends with "/").
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'app-builder/papajohns-stores/**'
+      - '.github/workflows/app-builder-papajohns-stores.yaml'
+
+concurrency:
+  group: app-builder-papajohns-stores
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      APP_DIR: app-builder/papajohns-stores
+      COMMERCE_BASE_URL: ${{ vars.COMMERCE_BASE_URL || 'https://na1-sandbox.api.commerce.adobe.com/TcvPqpzQp1aRq3ohMQt2ct/' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check the workspace secret
+        id: check
+        env:
+          AIO_WORKSPACE_JSON: ${{ secrets.AIO_WORKSPACE_JSON }}
+        run: |
+          if [ -z "$AIO_WORKSPACE_JSON" ]; then
+            echo "::warning::Skipping deploy: add the AIO_WORKSPACE_JSON secret (Developer Console > project > workspace > Download all)."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          printf '%s' "$AIO_WORKSPACE_JSON" > "$RUNNER_TEMP/workspace.json"
+          jq -e '.project.workspace.details.credentials' "$RUNNER_TEMP/workspace.json" > /dev/null
+          echo "configured=true" >> "$GITHUB_OUTPUT"
+
+      - name: Read the OAuth Server-to-Server credential
+        if: steps.check.outputs.configured == 'true'
+        run: |
+          W="$RUNNER_TEMP/workspace.json"
+          CRED='[.project.workspace.details.credentials[] | select(.oauth_server_to_server)][0].oauth_server_to_server'
+          CLIENT_ID=$(jq -r "$CRED.client_id" "$W")
+          CLIENT_SECRET=$(jq -r "$CRED.client_secrets[0]" "$W")
+          ORG_ID=$(jq -r '.project.org.ims_org_id' "$W")
+          TECH_ID=$(jq -r "$CRED.technical_account_id // empty" "$W")
+          TECH_EMAIL=$(jq -r "$CRED.technical_account_email // empty" "$W")
+          for v in CLIENT_ID CLIENT_SECRET ORG_ID; do
+            if [ -z "${!v}" ] || [ "${!v}" = "null" ]; then
+              echo "::error::The workspace has no OAuth Server-to-Server credential ($v missing)."
+              exit 1
+            fi
+          done
+          echo "::add-mask::$CLIENT_SECRET"
+          {
+            echo "AIO_CLIENT_ID=$CLIENT_ID"
+            echo "AIO_CLIENT_SECRET=$CLIENT_SECRET"
+            echo "AIO_ORG_ID=$ORG_ID"
+            echo "AIO_TECH_ID=$TECH_ID"
+            echo "AIO_TECH_EMAIL=$TECH_EMAIL"
+          } >> "$GITHUB_ENV"
+
+      - name: Install and test
+        if: steps.check.outputs.configured == 'true'
+        working-directory: ${{ env.APP_DIR }}
+        run: |
+          npm install --no-audit --no-fund
+          npm test
+
+      - name: Setup Adobe I/O CLI
+        if: steps.check.outputs.configured == 'true'
+        uses: adobe/aio-cli-setup-action@1.3.0
+        with:
+          os: ubuntu-latest
+          version: 10.x.x
+
+      - name: Authenticate (OAuth Server-to-Server)
+        if: steps.check.outputs.configured == 'true'
+        uses: adobe/aio-apps-action@3.3.0
+        with:
+          os: ubuntu-latest
+          command: oauth_sts
+          CLIENTID: ${{ env.AIO_CLIENT_ID }}
+          CLIENTSECRET: ${{ env.AIO_CLIENT_SECRET }}
+          TECHNICALACCOUNTID: ${{ env.AIO_TECH_ID }}
+          TECHNICALACCOUNTEMAIL: ${{ env.AIO_TECH_EMAIL }}
+          IMSORGID: ${{ env.AIO_ORG_ID }}
+          SCOPES: AdobeID, openid, read_organizations, additional_info.projectedProductContext, additional_info.roles, adobeio_api, read_client_secret, manage_client_secrets
+
+      - name: Link the workspace and write the action inputs
+        if: steps.check.outputs.configured == 'true'
+        working-directory: ${{ env.APP_DIR }}
+        env:
+          MAPBOX_TOKEN: ${{ secrets.MAPBOX_TOKEN }}
+          NOTIFY_WEBHOOK_URL: ${{ secrets.NOTIFY_WEBHOOK_URL }}
+        run: |
+          aio app use "$RUNNER_TEMP/workspace.json" --overwrite --no-input
+          {
+            echo "COMMERCE_BASE_URL=$COMMERCE_BASE_URL"
+            echo "OAUTH_CLIENT_ID=$AIO_CLIENT_ID"
+            echo "OAUTH_CLIENT_SECRET=$AIO_CLIENT_SECRET"
+            echo "OAUTH_SCOPES=openid,AdobeID,email,profile,additional_info.roles,additional_info.projectedProductContext,commerce.accs"
+            echo "PIZZA_SKU_PREFIXES=PIZ-"
+            echo "MAPBOX_TOKEN=$MAPBOX_TOKEN"
+            echo "NOTIFY_WEBHOOK_URL=$NOTIFY_WEBHOOK_URL"
+          } >> .env
+
+      - name: Deploy
+        if: steps.check.outputs.configured == 'true'
+        working-directory: ${{ env.APP_DIR }}
+        # also registers the extension in the App Registry, where the Commerce Admin UI SDK finds it
+        run: aio app deploy --force-build
+
+      - name: Show the action URLs
+        if: steps.check.outputs.configured == 'true'
+        working-directory: ${{ env.APP_DIR }}
+        run: aio app get-url || true

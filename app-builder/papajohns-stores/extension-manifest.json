@@ -1,0 +1,8 @@
+{
+  "name": "PapaJohnsStores",
+  "displayName": "Papa John's - Pizzerías",
+  "description": "Pizzerías, delivery coverage and order assignment for the Papa John's storefront",
+  "platform": "web",
+  "id": "PapaJohnsStores",
+  "version": "1.0.0"
+}
