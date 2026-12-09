@@ -1,9 +1,9 @@
 /* "¿Delivery o retiro?" bar + panel, see fulfillment.js */
-.fulfillment-bar {
-  /* full width, also inside a padded main */
+main > .fulfillment-bar {
+  /* full width and flush with the header (main > div gets a margin by default) */
   box-sizing: border-box;
   width: 100vw;
-  margin-left: calc(50% - 50vw);
+  margin: 0 0 0 calc(50% - 50vw);
   border-bottom: 1px solid #e5ebe5;
   background: #f4f8f3;
 }
