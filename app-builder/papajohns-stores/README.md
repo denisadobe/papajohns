@@ -6,7 +6,7 @@ App Builder app for the Papa John's demo on Adobe Commerce as a Cloud Service:
 |---|---|
 | **"Papa John's > Pizzerías" screen in the Commerce admin** (Admin UI SDK) | Add, edit, delete and **pause** pizzerias: address, location, delivery radius, time, fee, hours |
 | `coverage` action (public) | Given an address (lat/lng): which open pizzeria delivers, the time and the fee. For pickup, the nearest pizzerias |
-| `geocode` action (public) | Address autocomplete for Chile (Mapbox if `MAPBOX_TOKEN` is set, otherwise Photon/OpenStreetMap) |
+| `geocode` action (public) | Address autocomplete for Chile (Geoapify or Mapbox when a key is set, otherwise Photon/OpenStreetMap) |
 | `order-assign` action (Commerce event) | When an order with pizzas is placed, it assigns the pizzeria and writes a comment on the order in the admin |
 
 Stock stays global in Commerce. The pizzerias decide **who serves** the order, not the stock. The data lives in App Builder State, with no extra database. The first read creates 5 demo pizzerias in Santiago.
