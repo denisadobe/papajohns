@@ -66,6 +66,8 @@ import {
 } from './constants.js';
 
 import { rootLink } from '../../scripts/commerce.js';
+import { readBlockConfig } from '../../scripts/aem.js';
+import { loadFragment } from '../fragment/fragment.js';
 
 // Initializers
 import '../../scripts/initializers/account.js';
@@ -92,6 +94,10 @@ export default async function decorate(block) {
 
   const cartData = events.lastPayload('cart/initialized');
   redirectToCartIfEmpty(cartData);
+
+  // optional authored banner (AEM fragment, e.g. Papa Puntos) in the order summary column
+  const { banner: bannerPath } = readBlockConfig(block);
+  block.textContent = '';
 
   // Container and component references
   let shippingForm;
@@ -135,6 +141,20 @@ export default async function decorate(block) {
   const $termsAndConditions = getElement(selectors.checkout.termsAndConditions);
 
   block.appendChild(checkoutFragment);
+
+  if (bannerPath) {
+    // local workspace preview serves pages under /content
+    const path = new URL(bannerPath, window.location.href).pathname;
+    const isLocal = window.location.pathname.startsWith('/content/');
+    (async () => {
+      const fragment = (isLocal && await loadFragment(`/content${path}`)) || await loadFragment(path);
+      if (!fragment) return;
+      const $banner = document.createElement('div');
+      $banner.className = 'checkout__banner';
+      $banner.append(...fragment.childNodes);
+      $orderSummary.after($banner);
+    })();
+  }
 
   const handleValidation = () => validateForms([
     { name: LOGIN_FORM_NAME },

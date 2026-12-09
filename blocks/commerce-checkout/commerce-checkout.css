@@ -344,4 +344,35 @@
     min-height: 50px;
     font-size: 1.9rem;
 }
+
+/* Authored banner (AEM fragment, e.g. Papa Puntos) below the order summary */
+.commerce-checkout .checkout__banner {
+    margin: 0 0 16px;
+}
+
+.commerce-checkout .checkout__banner .section {
+    margin: 0;
+    padding: 0;
+}
+
+.commerce-checkout .checkout__banner .section.light-lime > .default-content-wrapper {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 16px;
+    gap: 10px;
+}
+
+.commerce-checkout .checkout__banner .section.light-lime > .default-content-wrapper p {
+    font-size: 1.6rem;
+}
+
+.commerce-checkout .checkout__banner .section.light-lime .icon-papa-puntos {
+    width: 100px;
+    height: 60px;
+}
+
+.commerce-checkout .checkout__banner .section.light-lime a:any-link {
+    font-size: 1.6rem;
+}
 /* stylelint-enable no-descending-specificity */

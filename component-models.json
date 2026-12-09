@@ -733,7 +733,14 @@
   },
   {
     "id": "commerce-checkout",
-    "fields": []
+    "fields": [
+      {
+        "component": "aem-content",
+        "valueType": "string",
+        "name": "banner",
+        "label": "Banner na coluna do resumo (fragmento, ex.: /fragments/checkout-papa-puntos)"
+      }
+    ]
   },
   {
     "id": "commerce-login",

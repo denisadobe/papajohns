@@ -637,7 +637,13 @@
           "model": "commerce-checkout",
           "plugins": {
             "da": {
-              "unsafeHTML": "<div class=\"commerce-checkout\"><div><div></div></div></div>"
+              "unsafeHTML": "<div class=\"commerce-checkout\"><div><div>Banner</div><div></div></div></div>",
+              "fields": [
+                {
+                  "name": "banner",
+                  "selector": "div:nth-child(1)>div:nth-child(2)"
+                }
+              ]
             }
           }
         },

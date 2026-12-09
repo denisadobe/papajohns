@@ -290,7 +290,13 @@
       "model": "commerce-checkout",
       "plugins": {
         "da": {
-          "unsafeHTML": "<div class=\"commerce-checkout\"><div><div></div></div></div>"
+          "unsafeHTML": "<div class=\"commerce-checkout\"><div><div>Banner</div><div></div></div></div>",
+          "fields": [
+            {
+              "name": "banner",
+              "selector": "div:nth-child(1)>div:nth-child(2)"
+            }
+          ]
         }
       }
     },
@@ -974,7 +980,14 @@
     },
     {
       "id": "commerce-checkout",
-      "fields": []
+      "fields": [
+        {
+          "component": "aem-content",
+          "valueType": "string",
+          "name": "banner",
+          "label": "Banner na coluna do resumo (fragmento, ex.: /fragments/checkout-papa-puntos)"
+        }
+      ]
     },
     {
       "id": "commerce-login",
