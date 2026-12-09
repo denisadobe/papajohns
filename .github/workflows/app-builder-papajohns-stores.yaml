@@ -2,7 +2,7 @@ name: Deploy App Builder (papajohns-stores)
 
 # Deploys app-builder/papajohns-stores to the App Builder workspace described by the
 # AIO_WORKSPACE_JSON secret (the JSON downloaded from Developer Console > workspace > Download all).
-# Optional secret: MAPBOX_TOKEN (address autocomplete; without it the app uses Photon/OpenStreetMap).
+# Optional secrets for the address autocomplete: GEOAPIFY_KEY or MAPBOX_TOKEN (otherwise Photon).
 # Optional repository variable: COMMERCE_BASE_URL (Commerce REST base, ends with "/").
 
 on:
@@ -106,6 +106,7 @@ jobs:
         working-directory: ${{ env.APP_DIR }}
         env:
           MAPBOX_TOKEN: ${{ secrets.MAPBOX_TOKEN }}
+          GEOAPIFY_KEY: ${{ secrets.GEOAPIFY_KEY }}
         run: |
           aio app use "$RUNNER_TEMP/workspace.json" --overwrite --no-input
           {
@@ -115,6 +116,7 @@ jobs:
             echo "OAUTH_SCOPES=openid,AdobeID,email,profile,additional_info.roles,additional_info.projectedProductContext,commerce.accs"
             echo "PIZZA_SKU_PREFIXES=PIZ-"
             echo "MAPBOX_TOKEN=$MAPBOX_TOKEN"
+            echo "GEOAPIFY_KEY=$GEOAPIFY_KEY"
           } >> .env
 
       - name: Deploy

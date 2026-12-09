@@ -48,6 +48,7 @@ runtimeManifest:
           inputs:
             LOG_LEVEL: info
             MAPBOX_TOKEN: $MAPBOX_TOKEN
+            GEOAPIFY_KEY: $GEOAPIFY_KEY
           annotations:
             require-adobe-auth: false
             final: true
@@ -64,6 +65,7 @@ runtimeManifest:
             OAUTH_SCOPES: $OAUTH_SCOPES
             PIZZA_SKU_PREFIXES: $PIZZA_SKU_PREFIXES
             MAPBOX_TOKEN: $MAPBOX_TOKEN
+            GEOAPIFY_KEY: $GEOAPIFY_KEY
           annotations:
             require-adobe-auth: false
             final: true

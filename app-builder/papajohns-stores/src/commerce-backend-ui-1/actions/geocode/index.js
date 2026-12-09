@@ -12,7 +12,9 @@ async function main(params) {
   const q = String(params.q || '').trim();
   if (q.length < 3) return ok({ suggestions: [] }, { cors: true });
   try {
-    const suggestions = await searchAddress(q.slice(0, 120), { mapboxToken: params.MAPBOX_TOKEN });
+    const suggestions = await searchAddress(q.slice(0, 120), {
+      mapboxToken: params.MAPBOX_TOKEN, geoapifyKey: params.GEOAPIFY_KEY,
+    });
     // same query, same answer: let the CDN cache it for a while
     return ok({ suggestions }, { cors: true, cache: 'public, max-age=3600' });
   } catch (error) {

@@ -23,7 +23,8 @@ Stock stays global in Commerce. The pizzerias decide **who serves** the order, n
 ### 2. Secrets in GitHub (repository `denisadobe/papajohns`)
 *Settings → Secrets and variables → Actions → New repository secret*:
 - `AIO_WORKSPACE_JSON`: paste **the whole contents** of the JSON downloaded in step 1 (required).
-- `MAPBOX_TOKEN`: public Mapbox key (optional, recommended for a reliable autocomplete; free account at mapbox.com).
+- `GEOAPIFY_KEY`: chave gratuita do [Geoapify](https://myprojects.geoapify.com) (3.000 buscas/dia, sem cartão) para o autocomplete de endereço. **Recomendado**: o serviço gratuito sem chave (Photon) é instável.
+- `MAPBOX_TOKEN`: alternativa ao Geoapify (chave pública do Mapbox).
 
 Once the secret is saved, run **Actions → "Deploy App Builder (papajohns-stores)" → Run workflow**. After that, every change to this folder deploys on its own.
 

@@ -3,7 +3,9 @@ const assert = require('node:assert/strict');
 const {
   orderFromEvent, hasPizza, shippingOf, addressQuery, assignmentComment,
 } = require('../src/commerce-backend-ui-1/actions/lib/assign');
-const { toSuggestion, mapboxToSuggestion, searchAddress } = require('../src/commerce-backend-ui-1/actions/lib/address-search');
+const {
+  toSuggestion, mapboxToSuggestion, geoapifyToSuggestion, searchAddress,
+} = require('../src/commerce-backend-ui-1/actions/lib/address-search');
 
 test('order id from the Commerce event payload', () => {
   assert.deepEqual(orderFromEvent({ data: { value: { entity_id: 42, increment_id: '000000042' } } }), { id: 42, incrementId: '000000042' });
@@ -79,4 +81,23 @@ test('Mapbox feature to suggestion, and the Mapbox request when a token is set',
   assert.equal(requested.hostname, 'api.mapbox.com');
   assert.equal(requested.searchParams.get('country'), 'cl');
   assert.equal(list[0].label, feature.properties.full_address);
+});
+
+test('Geoapify result to suggestion, and the Geoapify request when a key is set', async () => {
+  const r = {
+    address_line1: 'Avenida Providencia 2100', address_line2: 'Providencia, Región Metropolitana, Chile',
+    street: 'Avenida Providencia', housenumber: '2100', district: 'Providencia', city: 'Santiago', lat: -33.4205, lon: -70.607,
+  };
+  const s = geoapifyToSuggestion(r);
+  assert.equal(s.comuna, 'Providencia');
+  assert.equal(s.lng, -70.607);
+  let requested;
+  const fetchImpl = async (url) => {
+    requested = new URL(url);
+    return { ok: true, json: async () => ({ results: [r] }) };
+  };
+  const list = await searchAddress('providencia 2100', { fetchImpl, geoapifyKey: 'k' });
+  assert.equal(requested.hostname, 'api.geoapify.com');
+  assert.equal(requested.searchParams.get('filter'), 'countrycode:cl');
+  assert.equal(list[0].label, 'Avenida Providencia 2100, Providencia, Región Metropolitana, Chile');
 });

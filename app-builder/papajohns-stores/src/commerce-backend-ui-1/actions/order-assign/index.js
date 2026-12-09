@@ -34,7 +34,9 @@ async function main(params) {
     const { method, address } = shippingOf(order);
     const mode = /freeshipping/i.test(method) ? 'pickup' : 'delivery';
     const query = addressQuery(address);
-    const [point] = query ? await searchAddress(query, { limit: 1, mapboxToken: params.MAPBOX_TOKEN }) : [];
+    const [point] = query ? await searchAddress(query, {
+      limit: 1, mapboxToken: params.MAPBOX_TOKEN, geoapifyKey: params.GEOAPIFY_KEY,
+    }) : [];
 
     const stores = await loadStores(await State.init());
     let store;
