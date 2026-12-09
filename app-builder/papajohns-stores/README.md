@@ -7,7 +7,7 @@ App Builder app for the Papa John's demo on Adobe Commerce as a Cloud Service:
 | **"Papa John's > Pizzerías" screen in the Commerce admin** (Admin UI SDK) | Add, edit, delete and **pause** pizzerias: address, location, delivery radius, time, fee, hours |
 | `coverage` action (public) | Given an address (lat/lng): which open pizzeria delivers, the time and the fee. For pickup, the nearest pizzerias |
 | `geocode` action (public) | Address autocomplete for Chile (Mapbox if `MAPBOX_TOKEN` is set, otherwise Photon/OpenStreetMap) |
-| `order-assign` action (Commerce event) | When an order with pizzas is placed, it assigns the pizzeria and writes a comment on the order in the admin. It can also notify Slack/Teams |
+| `order-assign` action (Commerce event) | When an order with pizzas is placed, it assigns the pizzeria and writes a comment on the order in the admin |
 
 Stock stays global in Commerce. The pizzerias decide **who serves** the order, not the stock. The data lives in App Builder State, with no extra database. The first read creates 5 demo pizzerias in Santiago.
 
@@ -24,7 +24,6 @@ Stock stays global in Commerce. The pizzerias decide **who serves** the order, n
 *Settings → Secrets and variables → Actions → New repository secret*:
 - `AIO_WORKSPACE_JSON`: paste **the whole contents** of the JSON downloaded in step 1 (required).
 - `MAPBOX_TOKEN`: public Mapbox key (optional, recommended for a reliable autocomplete; free account at mapbox.com).
-- `NOTIFY_WEBHOOK_URL`: Slack/Teams incoming webhook to notify the pizzeria (optional).
 
 Once the secret is saved, run **Actions → "Deploy App Builder (papajohns-stores)" → Run workflow**. After that, every change to this folder deploys on its own.
 

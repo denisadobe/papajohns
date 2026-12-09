@@ -8,7 +8,6 @@
  * 3. delivery (flat rate): closest open pizzeria whose radius covers the address
  *    pickup (free shipping): closest open pizzeria
  * 4. adds an order comment in the Commerce admin ("Asignado a: Papa John's Providencia ...")
- *    and optionally posts it to a chat webhook (NOTIFY_WEBHOOK_URL, e.g. Slack/Teams)
  */
 const { Core, State } = require('@adobe/aio-sdk');
 const { loadStores } = require('../lib/stores');
@@ -58,13 +57,6 @@ async function main(params) {
       },
     });
 
-    if (params.NOTIFY_WEBHOOK_URL) {
-      await fetch(params.NOTIFY_WEBHOOK_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: `Pedido #${order.increment_id || incrementId}: ${comment}` }),
-      }).catch((e) => logger.warn('notify failed', e.message));
-    }
 
     logger.info(`order ${order.increment_id || id}: ${comment}`);
     return { statusCode: 200, body: { order: order.increment_id || id, store: store?.id || null, comment } };
