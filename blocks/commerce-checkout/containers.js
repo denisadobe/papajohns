@@ -485,6 +485,7 @@ export const renderCartSummaryList = async (container) => renderContainer(
 
     return CartProvider.render(CartSummaryList, {
       variant: 'secondary',
+      attributesToHide: ['sku'],
       slots: {
         // pizzas (bundles): labeled details without the stock-control "Base" option
         ProductAttributes: (ctx) => renderBundleSummary(ctx, window.placeholders?._merged),

@@ -375,4 +375,15 @@
 .commerce-checkout .checkout__banner .section.light-lime a:any-link {
     font-size: 1.6rem;
 }
+
+/* shipping options heading: same style as the other checkout headings */
+.commerce-checkout .checkout__delivery h3 {
+    margin: 0 0 12px;
+    color: var(--heading-color);
+    font-family: var(--heading-font-family);
+    font-size: 2rem;
+    font-weight: 500;
+    text-transform: uppercase;
+}
+
 /* stylelint-enable no-descending-specificity */
