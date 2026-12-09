@@ -228,6 +228,7 @@ function renderBundleBuilder({
     double: label(labels, 'PortionDouble', 'Doble'),
     customize: label(labels, 'CustomizeIngredients', 'Agrega o quita ingredientes'),
     customizeTitle: label(labels, 'CustomizeTitle', 'Personaliza tu pizza'),
+    upsell: label(labels, 'UpsellDrawerTitle', '¿Algo para tomar?'),
     back: label(labels, 'Back', 'Volver'),
     add: label(labels, 'ProductDrawerAdd', 'Añadir'),
     adding: label(labels, 'AddingToCart', 'Añadiendo…'),
@@ -379,6 +380,14 @@ function renderBundleBuilder({
     });
     content.append(more);
   }
+  // add-ons from the pizza's Commerce Cross-Sell products (fallback: Bebidas), added with one tap
+  const upsell = el('div', 'product-drawer__upsell');
+  content.append(upsell);
+  import('../commerce-upsell/commerce-upsell.js')
+    .then(({ default: renderUpsell }) => renderUpsell(upsell, {
+      title: t.upsell, skus: [product.sku], exclude: [product.sku],
+    }))
+    .catch(() => upsell.remove());
   const details = el('p', 'product-drawer__details');
   const link = el('a', '', t.details);
   link.href = getProductLink(product.urlKey || urlKey, product.sku);

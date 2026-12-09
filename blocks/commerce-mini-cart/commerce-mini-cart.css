@@ -94,3 +94,17 @@
     letter-spacing: var(--type-details-caption-1-letter-spacing);
     color: var(--color-positive-800);
 }
+
+/* "Agrégale más sabor" below the items (scripts/components/commerce-upsell) */
+.commerce-mini-cart__upsell {
+    padding: 0 16px;
+}
+
+.commerce-mini-cart__upsell .upsell {
+    margin-top: 12px;
+}
+
+.commerce-mini-cart__upsell .upsell__list {
+    margin: 0 -16px;
+    padding: 2px 16px 8px;
+}
