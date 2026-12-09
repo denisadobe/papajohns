@@ -38,6 +38,7 @@ import ProductQuantity from '@dropins/storefront-pdp/containers/ProductQuantity.
 import '../../initializers/cart.js';
 import { fetchPlaceholders, CS_FETCH_GRAPHQL, getProductLink } from '../../commerce.js';
 import { loadCSS } from '../../aem.js';
+import createBadge from '../commerce-badge/commerce-badge.js';
 
 const SCOPE = 'drawer';
 const MAIN_SCREEN_OPTIONS = 2;
@@ -130,6 +131,8 @@ function heroMarkup(product, image) {
   } else {
     hero.append(el('div', 'product-drawer__image product-drawer__image--empty'));
   }
+  const badge = createBadge(product.attributes, 'product-drawer__badge');
+  if (badge) hero.append(badge);
   return hero;
 }
 

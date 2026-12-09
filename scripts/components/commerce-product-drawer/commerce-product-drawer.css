@@ -133,6 +133,14 @@ dialog.product-drawer::backdrop {
   pointer-events: none;
 }
 
+.product-drawer__badge {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  z-index: 2;
+  font-size: 1.5rem;
+}
+
 .product-drawer__title {
   position: absolute;
   right: 20px;

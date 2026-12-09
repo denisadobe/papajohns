@@ -865,3 +865,34 @@ main button.dropin-button.dropin-button--primary--disabled {
 .bundle-summary__label {
   color: var(--brand-grey-heading);
 }
+
+/* Product badge ("sello", Commerce attribute pj_badge), see scripts/components/commerce-badge */
+.product-badge {
+  --product-badge-bg: var(--brand-green-900);
+  --product-badge-fg: #fff;
+
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: var(--pill-radius);
+  background: var(--product-badge-bg);
+  color: var(--product-badge-fg);
+  font-family: var(--brand-font-family-condensed);
+  font-size: 1.3rem;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.product-badge--red {
+  --product-badge-bg: var(--brand-red-700);
+}
+
+.product-badge--lime {
+  --product-badge-bg: var(--brand-lime-500);
+  --product-badge-fg: var(--brand-green-900);
+}
+
+.product-badge--orange {
+  --product-badge-bg: #e8590c;
+}

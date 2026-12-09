@@ -17,6 +17,7 @@ import { events } from '@dropins/tools/event-bus.js';
 // AEM
 import { readBlockConfig } from '../../scripts/aem.js';
 import { fetchPlaceholders, getProductLink } from '../../scripts/commerce.js';
+import createBadge from '../../scripts/components/commerce-badge/commerce-badge.js';
 import { getSearchStateFromUrl, applySearchStateToUrl } from './search-url.js';
 
 // Initializers
@@ -236,6 +237,7 @@ export default async function decorate(block) {
         ProductImage: (ctx) => {
           const { product, defaultImageProps } = ctx;
           const anchorWrapper = document.createElement('a');
+          anchorWrapper.className = 'product-list-page__image-link';
           anchorWrapper.href = getProductLink(product.urlKey, product.sku);
           anchorWrapper.setAttribute('aria-label', product.name || product.sku);
 
@@ -248,6 +250,9 @@ export default async function decorate(block) {
               height: defaultImageProps.height,
             },
           });
+          // "sello" from the Commerce attribute pj_badge (e.g. "Más vendida")
+          const badge = createBadge(product.attributes, 'product-list-page__badge');
+          if (badge) ctx.appendChild(badge);
         },
         ProductActions: (ctx) => {
           const actionsWrapper = document.createElement('div');
