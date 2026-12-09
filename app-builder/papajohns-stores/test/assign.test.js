@@ -86,7 +86,7 @@ test('Mapbox feature to suggestion, and the Mapbox request when a token is set',
 test('Geoapify result to suggestion, and the Geoapify request when a key is set', async () => {
   const r = {
     address_line1: 'Avenida Providencia 2100', address_line2: 'Providencia, Región Metropolitana, Chile',
-    street: 'Avenida Providencia', housenumber: '2100', district: 'Providencia', city: 'Santiago', lat: -33.4205, lon: -70.607,
+    street: 'Avenida Providencia', housenumber: '2100', district: 'Barrio Paseo Providencia', city: 'Providencia', lat: -33.4205, lon: -70.607,
   };
   const s = geoapifyToSuggestion(r);
   assert.equal(s.comuna, 'Providencia');

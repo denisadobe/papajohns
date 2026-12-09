@@ -69,6 +69,7 @@ import {
   rootLink,
   renderCartItemPromotions,
 } from '../../scripts/commerce.js';
+import renderBundleSummary from '../../scripts/components/commerce-bundle-summary/commerce-bundle-summary.js';
 
 // Constants
 import {
@@ -485,6 +486,8 @@ export const renderCartSummaryList = async (container) => renderContainer(
     return CartProvider.render(CartSummaryList, {
       variant: 'secondary',
       slots: {
+        // pizzas (bundles): labeled details without the stock-control "Base" option
+        ProductAttributes: (ctx) => renderBundleSummary(ctx, window.placeholders?._merged),
         Heading: (headingCtx) => {
           const title = placeholders?.Checkout?.Summary?.heading;
 

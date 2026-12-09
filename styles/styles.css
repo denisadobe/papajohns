@@ -844,3 +844,24 @@ main button.dropin-button.dropin-button--primary--disabled {
   background-color: var(--color-neutral-300);
   color: var(--color-neutral-700);
 }
+
+/* Pizza (bundle) details in cart items: mini-cart, cart page, checkout
+   (see scripts/components/commerce-bundle-summary) */
+.dropin-cart-item__wrapper:has(.bundle-summary) > .dropin-cart-item__configurations {
+  display: none;
+}
+
+.bundle-summary {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  color: #6f6f6f;
+  font-family: var(--brand-font-family);
+  font-size: 1.4rem;
+  font-weight: 400;
+  line-height: 1.45;
+}
+
+.bundle-summary__label {
+  color: var(--brand-grey-heading);
+}

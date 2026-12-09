@@ -56,7 +56,7 @@ function mapboxToSuggestion(feature) {
 /** Geoapify result (format=json) -> suggestion */
 function geoapifyToSuggestion(r) {
   const street = [r.street, r.housenumber].filter(Boolean).join(' ') || r.name || r.address_line1 || '';
-  const comuna = r.district || r.suburb || r.city || '';
+  const comuna = r.city || r.district || r.suburb || ''; // in Santiago, Geoapify 'city' is the comuna
   return {
     label: [r.address_line1, r.address_line2].filter(Boolean).join(', ') || r.formatted || street,
     street,

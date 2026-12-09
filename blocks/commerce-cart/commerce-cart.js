@@ -27,6 +27,7 @@ import { publishShoppingCartViewEvent } from '@dropins/storefront-cart/api.js';
 // Modal and Mini PDP
 import createMiniPDP from '../../scripts/components/commerce-mini-pdp/commerce-mini-pdp.js';
 import createModal from '../modal/modal.js';
+import renderBundleSummary from '../../scripts/components/commerce-bundle-summary/commerce-bundle-summary.js';
 
 // Initializers
 import '../../scripts/initializers/cart.js';
@@ -189,6 +190,9 @@ export default async function decorate(block) {
       enableRemoveItem: enableRemoveItem === 'true',
       undo: undo === 'true',
       slots: {
+        // pizzas (bundles): labeled details without the stock-control "Base" option
+        ProductAttributes: (ctx) => renderBundleSummary(ctx, window.placeholders?._merged),
+
         Thumbnail: (ctx) => {
           const { item, defaultImageProps } = ctx;
           const anchorWrapper = document.createElement('a');

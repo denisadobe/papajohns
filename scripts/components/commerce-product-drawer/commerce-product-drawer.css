@@ -548,7 +548,7 @@ dialog.product-drawer::backdrop {
   justify-content: space-between;
   gap: 12px;
   min-height: 56px;
-  padding: 0 26px;
+  padding: 0 22px;
   border: 0;
   border-radius: var(--pill-radius);
   background: var(--pd-green-dark);
@@ -651,7 +651,7 @@ dialog.product-drawer::backdrop {
 
 @media (min-width: 600px) {
   .product-drawer > .product-drawer__panel {
-    width: 400px;
+    width: 420px;
   }
 }
 

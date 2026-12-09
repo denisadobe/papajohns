@@ -42,19 +42,6 @@
     display: none;
 }
 
-.commerce-mini-cart .dropin-cart-item__wrapper:has(.bundle-summary) > .dropin-cart-item__configurations {
-    display: none;
-}
-
-.commerce-mini-cart .bundle-summary {
-    margin: 4px 0 0;
-    color: #6f6f6f;
-    font-family: var(--brand-font-family);
-    font-size: 1.4rem;
-    font-weight: 400;
-    line-height: 1.4;
-}
-
 .commerce-mini-cart .dropin-cart-item__row-total .dropin-price {
     color: var(--brand-grey-heading);
     font-family: var(--brand-font-family-bold);

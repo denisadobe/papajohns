@@ -229,7 +229,7 @@ function renderBundleBuilder({
     customize: label(labels, 'CustomizeIngredients', 'Agrega o quita ingredientes'),
     customizeTitle: label(labels, 'CustomizeTitle', 'Personaliza tu pizza'),
     back: label(labels, 'Back', 'Volver'),
-    add: label(labels, 'AddProductToCart', 'Añadir'),
+    add: label(labels, 'ProductDrawerAdd', 'Añadir'),
     adding: label(labels, 'AddingToCart', 'Añadiendo…'),
     choose: label(labels, 'Choose', 'Elige'),
     soldOut: label(labels, 'SoldOut', 'Agotado'),
@@ -500,7 +500,7 @@ async function renderDropinBuilder({
     pdpRender.render(ProductPrice, { scope: SCOPE })($addPrice),
   ]);
 
-  $addLabel.textContent = label(labels, 'AddProductToCart', 'Añadir');
+  $addLabel.textContent = label(labels, 'ProductDrawerAdd', 'Añadir');
   $add.disabled = !isProductConfigurationValid({ scope: SCOPE });
   validSubscription?.off?.();
   validSubscription = events.on('pdp/valid', (valid) => { $add.disabled = !valid; }, { eager: true, scope: SCOPE });
@@ -522,7 +522,7 @@ async function renderDropinBuilder({
       await showError(labels, $alert, error);
     } finally {
       $add.removeAttribute('aria-busy');
-      $addLabel.textContent = label(labels, 'AddProductToCart', 'Añadir');
+      $addLabel.textContent = label(labels, 'ProductDrawerAdd', 'Añadir');
       $add.disabled = !isProductConfigurationValid({ scope: SCOPE });
     }
   };
@@ -549,7 +549,7 @@ export default async function openProductDrawer({
   const $addPrice = drawer.querySelector('.product-drawer__add-price');
   $panel.classList.remove('is-customizing');
   drawer.querySelector('.product-drawer__alert').textContent = '';
-  $addLabel.textContent = label(labels, 'AddProductToCart', 'Añadir');
+  $addLabel.textContent = label(labels, 'ProductDrawerAdd', 'Añadir');
   $addPrice.textContent = '';
   $quantity.textContent = '';
   $add.disabled = true;
