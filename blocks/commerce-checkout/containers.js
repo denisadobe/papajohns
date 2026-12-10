@@ -715,9 +715,10 @@ export const renderCustomerBillingAddresses = async (container, formRef, data) =
  * @param {Object} formRef - React-style ref for form reference
  * @param {Object} data - Cart data containing address information
  * @param {string} addressType - Type of address form ('shipping' or 'billing')
+ * @param {Object} [customerValues] - signed-in shopper: name/phone defaults (no address book)
  * @returns {Promise<Object>} - The rendered address form component
  */
-export const renderAddressForm = async (container, formRef, data, addressType) => {
+export const renderAddressForm = async (container, formRef, data, addressType, customerValues) => {
   const isShipping = addressType === 'shipping';
   const containerKey = isShipping ? CONTAINERS.SHIPPING_ADDRESS_FORM : CONTAINERS.BILLING_ADDRESS_FORM;
 
@@ -775,7 +776,7 @@ export const renderAddressForm = async (container, formRef, data, addressType) =
       let inputsDefaultValueSet = cartValues || { countryCode: storeConfig.defaultCountry };
       // keep the shopper's name and phone from the cart, take the address from the choice
       if (pjDefaults) {
-        inputsDefaultValueSet = { ...(cartValues || {}), ...pjDefaults };
+        inputsDefaultValueSet = { ...(customerValues || {}), ...(cartValues || {}), ...pjDefaults };
         // the form restores what was typed in this session over the defaults: update that copy too
         const cached = sessionStorage.getItem(addressDataKey);
         if (cached) {

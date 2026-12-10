@@ -7,6 +7,7 @@ import { initReCaptcha } from '@dropins/tools/recaptcha.js';
 
 // Order Dropin Modules
 import * as orderApi from '@dropins/storefront-order/api.js';
+import * as accountApi from '@dropins/storefront-account/api.js';
 
 // Checkout Dropin Libraries
 import {
@@ -68,7 +69,9 @@ import {
 import { rootLink } from '../../scripts/commerce.js';
 import { readBlockConfig } from '../../scripts/aem.js';
 import { loadFragment } from '../fragment/fragment.js';
-import { applyCheckoutFulfillment } from '../../scripts/components/fulfillment/checkout-fulfillment.js';
+import {
+  applyCheckoutFulfillment, fulfillmentAddressDefaults,
+} from '../../scripts/components/fulfillment/checkout-fulfillment.js';
 
 // Initializers
 import '../../scripts/initializers/account.js';
@@ -281,8 +284,33 @@ export default async function decorate(block) {
     }
   }
 
+  /*
+   * Signed-in shopper who already chose delivery address / pizzería in "¿Delivery o retiro?":
+   * same short form as guests (prefilled), instead of the address book.
+   */
+  async function customerFormValues() {
+    try {
+      const [customer, addresses] = await Promise.all([
+        accountApi.getCustomer(), accountApi.getCustomerAddress().catch(() => []),
+      ]);
+      const saved = addresses?.find((a) => a.defaultShipping) || addresses?.[0];
+      return Object.fromEntries(Object.entries({
+        firstName: customer?.firstName,
+        lastName: customer?.lastName,
+        telephone: saved?.telephone,
+      }).filter(([, v]) => v));
+    } catch (e) {
+      return {};
+    }
+  }
+
   async function displayCustomerAddressForms(data) {
-    if (isVirtualCart(data)) {
+    if (!isVirtualCart(data) && fulfillmentAddressDefaults()) {
+      if (!shippingForm) {
+        shippingFormSkeleton?.remove();
+        shippingForm = await renderAddressForm($shippingForm, shippingFormRef, data, 'shipping', await customerFormValues());
+      }
+    } else if (isVirtualCart(data)) {
       shippingAddresses?.remove();
       shippingAddresses = null;
       $shippingForm.innerHTML = '';
