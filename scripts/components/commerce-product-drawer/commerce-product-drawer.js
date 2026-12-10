@@ -488,6 +488,7 @@ async function renderDropinBuilder({
 
   const main = el('section', 'product-drawer__screen product-drawer__screen--main');
   const hero = heroMarkup(product, image);
+  hero.classList.add('product-drawer__hero--contain'); // bottles, cans: show the whole photo
   hero.append(el('h2', 'product-drawer__title', product.name));
   const content = el('div', 'product-drawer__content');
   const description = plainText(product.shortDescription) || plainText(product.description);

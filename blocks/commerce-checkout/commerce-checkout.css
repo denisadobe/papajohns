@@ -386,4 +386,92 @@
     text-transform: uppercase;
 }
 
+/* "¿Delivery o retiro?" summary on top of the shipping form (scripts/components/fulfillment) */
+.commerce-checkout .checkout__fulfillment {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 0 16px;
+    padding: 14px 16px;
+    border: 1px solid var(--brand-lime-300);
+    border-radius: 6px;
+    background: var(--brand-lime-100);
+    color: var(--brand-green-900);
+}
+
+.commerce-checkout .checkout__fulfillment-title {
+    margin: 0;
+    font-family: var(--brand-font-family-bold);
+    font-size: 1.6rem;
+}
+
+.commerce-checkout .checkout__fulfillment-detail {
+    margin: 2px 0 0;
+    font-size: 1.4rem;
+}
+
+.commerce-checkout .checkout__fulfillment-change {
+    flex: 0 0 auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--brand-green-900);
+    font: inherit;
+    font-size: 1.4rem;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+/* fewer fields: no company / VAT for a pizza order */
+.commerce-checkout .checkout__shipping-form .dropin-field:has([name="company"], [name="vatId"]),
+.commerce-checkout .checkout__billing-form .dropin-field:has([name="company"], [name="vatId"]) {
+    display: none;
+}
+
+/* pickup: the shipping address is the pizzería (prefilled); only name and phone are asked */
+.commerce-checkout.commerce-checkout--pickup .checkout__shipping-form .dropin-field:has([name="street"], [name="streetMultiline_2"], [name="countryCode"], [name="region"], [name="city"], [name="postcode"]),
+.commerce-checkout.commerce-checkout--pickup .checkout__bill-to-shipping {
+    display: none;
+}
+
+/* "Tarjeta" card fields (demo) */
+.commerce-checkout .checkout-demo-card {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    padding: 12px 0 4px;
+}
+
+.commerce-checkout .checkout-demo-card__field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 1.3rem;
+    color: #6f6f6f;
+}
+
+.commerce-checkout .checkout-demo-card__field--full {
+    grid-column: 1 / -1;
+}
+
+.commerce-checkout .checkout-demo-card__field input {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 46px;
+    padding: 0 12px;
+    border: 1px solid #cfd8cf;
+    border-radius: 6px;
+    font: inherit;
+    font-size: 1.6rem;
+    letter-spacing: 0.03em;
+}
+
+.commerce-checkout .checkout-demo-card__note {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: #6f6f6f;
+    font-size: 1.3rem;
+}
+
 /* stylelint-enable no-descending-specificity */

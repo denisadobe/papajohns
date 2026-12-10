@@ -647,6 +647,47 @@ dialog.product-drawer::backdrop {
   text-align: center;
 }
 
+/* Other products (drop-in path): compact quantity stepper and the whole photo (bottles, cans) */
+.product-drawer__quantity .dropin-incrementer {
+  width: 132px;
+  min-width: 0;
+}
+
+.product-drawer__quantity .dropin-incrementer__content {
+  min-width: 0;
+  border: 0;
+  background: transparent;
+}
+
+.product-drawer__quantity .dropin-incrementer__input {
+  width: 32px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  font-size: 1.8rem;
+  text-align: center;
+}
+
+.product-drawer__quantity .dropin-incrementer__decrease-button,
+.product-drawer__quantity .dropin-incrementer__increase-button {
+  width: 38px;
+  height: 38px;
+  border: 2px solid var(--pd-green-dark);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--pd-green-dark);
+}
+
+.product-drawer__hero--contain {
+  background: linear-gradient(180deg, #f4f6f4, #e9eee9);
+}
+
+.product-drawer__hero--contain .product-drawer__image {
+  padding: 16px 0 56px;
+  box-sizing: border-box;
+  object-fit: contain;
+}
+
 .product-drawer__close:focus-visible,
 .product-drawer__back:focus-visible,
 .product-drawer__customize:focus-visible,

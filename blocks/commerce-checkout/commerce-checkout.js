@@ -68,6 +68,7 @@ import {
 import { rootLink } from '../../scripts/commerce.js';
 import { readBlockConfig } from '../../scripts/aem.js';
 import { loadFragment } from '../fragment/fragment.js';
+import { applyCheckoutFulfillment } from '../../scripts/components/fulfillment/checkout-fulfillment.js';
 
 // Initializers
 import '../../scripts/initializers/account.js';
@@ -141,6 +142,9 @@ export default async function decorate(block) {
   const $termsAndConditions = getElement(selectors.checkout.termsAndConditions);
 
   block.appendChild(checkoutFragment);
+
+  // "¿Delivery o retiro?" summary, pickup/delivery form mode and shipping method
+  applyCheckoutFulfillment(block, $shippingForm, window.placeholders?._merged);
 
   if (bannerPath) {
     // local workspace preview serves pages under /content

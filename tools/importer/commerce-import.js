@@ -171,10 +171,84 @@ function buildJsonLd(faq) {
   return JSON.stringify({ '@context': 'https://schema.org', '@graph': graph });
 }
 
+// Other menu pages. The source links them to home-page anchors (no page of their own), so these
+// are built from this config: a product list when the category exists in Commerce, otherwise a
+// "Muy pronto" page so the menu never leads to a 404.
+const MENU_PAGES = {
+  '/bebidas': {
+    title: 'Bebidas', category: 'bebidas', gridTitle: 'Elige tu bebida',
+    intro: 'Acompaña tu pizza con una bebida bien helada.',
+  },
+  '/acompanamientos': { title: 'Acompañamientos', intro: 'Palitos de ajo, alitas y más para acompañar tu pizza.' },
+  '/postres': { title: 'Postres', intro: 'El final perfecto para tu pedido.' },
+  '/promociones': { title: 'Promociones', intro: 'Las mejores promociones de Papa Johns.' },
+  '/extras': { title: 'Extras', intro: 'Salsas, dips y extras para tu pedido.' },
+  '/locales': { title: 'Locales', intro: 'Encuentra tu Papa Johns más cercano.' },
+  '/papa-puntos': { title: 'Papa Puntos', intro: 'Suma puntos con cada pedido y canjéalos por pizzas y productos.' },
+};
+
+function buildMenuPage(document, main, config, rawPath) {
+  main.innerHTML = '';
+  const s1 = document.createElement('div');
+  s1.append(heading(document, 1, config.title), para(document, config.intro));
+  main.append(s1);
+  main.append(document.createElement('hr'));
+
+  const s2 = document.createElement('div');
+  if (config.category) {
+    s2.append(heading(document, 2, config.gridTitle || config.title));
+    s2.append(WebImporter.DOMUtils.createTable([
+      [PLP_BLOCK],
+      [PLP_CATEGORY_FIELD, config.category],
+      ['pageSize', '24'],
+      ['facets', 'false'],
+      ['sort', 'false'],
+      ['resultsCount', 'false'],
+      ['cardAction', 'builder'],
+      ['skus', ''],
+    ], document));
+  } else {
+    s2.append(heading(document, 2, 'Muy pronto en la tienda online'));
+    s2.append(para(document, 'Estamos preparando esta sección. Mientras tanto, arma tu pizza favorita.'));
+    const p = document.createElement('p');
+    const strong = document.createElement('strong');
+    const a = document.createElement('a');
+    a.href = '/pizzas';
+    a.textContent = 'Ver pizzas';
+    strong.append(a);
+    p.append(strong);
+    s2.append(p);
+  }
+  main.append(s2);
+
+  main.append(document.createElement('hr'));
+  const metaRows = [
+    ['Metadata'],
+    ['Title', `${config.title} | Papa Johns Chile`],
+    ['Description', config.intro],
+    ['breadcrumb', 'auto'],
+  ];
+  if (config.category) metaRows.push(['template', 'plp']);
+  else metaRows.push(['Robots', 'noindex']);
+  main.append(WebImporter.DOMUtils.createTable(metaRows, document));
+
+  return [{
+    element: main,
+    path: WebImporter.FileUtils.sanitizePath(rawPath),
+    report: {
+      title: config.title,
+      template: config.category ? 'PLP Template' : 'Coming soon',
+      blocks: config.category ? ['product-list-page'] : [],
+    },
+  }];
+}
+
 export default {
   transform: ({ document, url, params }) => {
     const main = document.body;
     const originalURL = params.originalURL || url;
+    const menuPath = new URL(originalURL).pathname.replace(/\.html?$/i, '').replace(/\/+$/, '');
+    if (MENU_PAGES[menuPath]) return buildMenuPage(document, main, MENU_PAGES[menuPath], menuPath);
 
     // STEP 1: extract while the DOM is intact
     const intro = extractIntro(document);

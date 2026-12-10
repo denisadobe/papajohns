@@ -14,7 +14,7 @@ const cache = new Map();
 
 const PRODUCT_FIELDS = `
   __typename sku name urlKey inStock
-  images(roles: ["thumbnail", "small_image", "image"]) { url }
+  images { url roles }
   ... on SimpleProductView { price { final { amount { value currency } } } }
   ... on ComplexProductView { priceRange { minimum { final { amount { value currency } } } } }
 `;
@@ -44,8 +44,13 @@ function formatPrice(amount) {
   return new Intl.NumberFormat('en-US', { style: 'currency', currency: amount.currency || 'USD' }).format(amount.value);
 }
 
+// prefer the thumbnail / small / main image, else any image (e.g. only marked as swatch)
 function imageUrl(p) {
-  const url = p.images?.[0]?.url;
+  const images = p.images ?? [];
+  const pick = ['thumbnail', 'small_image', 'image']
+    .map((role) => images.find((i) => i.roles?.includes(role)))
+    .find(Boolean) || images[0];
+  const url = pick?.url;
   if (!url) return '';
   return url.startsWith('//') ? `https:${url}` : url;
 }

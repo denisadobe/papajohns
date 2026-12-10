@@ -70,6 +70,10 @@ import {
   renderCartItemPromotions,
 } from '../../scripts/commerce.js';
 import renderBundleSummary from '../../scripts/components/commerce-bundle-summary/commerce-bundle-summary.js';
+import {
+  fulfillmentAddressDefaults,
+  renderDemoCardForm,
+} from '../../scripts/components/fulfillment/checkout-fulfillment.js';
 
 // Constants
 import {
@@ -344,6 +348,10 @@ export const renderPaymentMethods = async (container) => renderContainer(
   async () => CheckoutProvider.render(PaymentMethods, {
     slots: {
       Methods: {
+        // "Tarjeta" in this demo store is an offline method: show card fields (demo only)
+        checkmo: {
+          render: (ctx) => renderDemoCardForm(ctx, window.placeholders?._merged),
+        },
         [PaymentMethodCode.CREDIT_CARD]: {
           render: (ctx) => {
             const $creditCard = document.createElement('div');
@@ -729,7 +737,13 @@ export const renderAddressForm = async (container, formRef, data, addressType) =
       }
 
       let isFirstRender = true;
-      const hasCartAddress = Boolean(isShipping ? data.shippingAddresses?.[0] : data.billingAddress);
+      // "¿Delivery o retiro?" choice (delivery address or pizzería for pickup) prefills the form
+      const pjDefaults = isShipping ? fulfillmentAddressDefaults() : null;
+      const cartValues = cartAddress ? transformCartAddressToFormValues(cartAddress) : null;
+      const differsFromCart = Boolean(pjDefaults)
+        && String([].concat(cartValues?.street ?? '')[0]) !== String(pjDefaults.street);
+      const hasCartAddress = !differsFromCart
+        && Boolean(isShipping ? data.shippingAddresses?.[0] : data.billingAddress);
 
       // Create address setter with appropriate API
       const setAddressOnCartFn = setAddressOnCart({
@@ -758,9 +772,22 @@ export const renderAddressForm = async (container, formRef, data, addressType) =
         ? 'checkout-shipping-form__address-form'
         : 'checkout-billing-form__address-form';
 
-      const inputsDefaultValueSet = cartAddress
-        ? transformCartAddressToFormValues(cartAddress)
-        : { countryCode: storeConfig.defaultCountry };
+      let inputsDefaultValueSet = cartValues || { countryCode: storeConfig.defaultCountry };
+      // keep the shopper's name and phone from the cart, take the address from the choice
+      if (pjDefaults) {
+        inputsDefaultValueSet = { ...(cartValues || {}), ...pjDefaults };
+        // the form restores what was typed in this session over the defaults: update that copy too
+        const cached = sessionStorage.getItem(addressDataKey);
+        if (cached) {
+          try {
+            const parsed = JSON.parse(cached);
+            parsed.data = { ...(parsed.data || {}), ...pjDefaults };
+            sessionStorage.setItem(addressDataKey, JSON.stringify(parsed));
+          } catch (e) {
+            sessionStorage.removeItem(addressDataKey);
+          }
+        }
+      }
 
       return AccountProvider.render(AddressForm, {
         addressesFormTitle: addressTitle,
