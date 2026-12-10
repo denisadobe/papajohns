@@ -89,7 +89,7 @@ export async function crossSells(sku) {
     products(skus: $skus) {
       links(linkTypes: ["crosssell"]) { product { ${LINK_FIELDS} } }
       ... on ComplexProductView {
-        options { values { ... on ProductViewOptionValueProduct {
+        options { values { title ... on ProductViewOptionValueProduct {
           product { sku links(linkTypes: ["crosssell"]) { product { ${LINK_FIELDS} } } }
         } } }
       }
@@ -100,7 +100,11 @@ export async function crossSells(sku) {
   return {
     products: linked(p?.links),
     options: (p?.options ?? []).flatMap((o) => o.values ?? [])
-      .map((v) => ({ sku: v.product?.sku, products: linked(v.product?.links) }))
+      .map((v) => ({
+        sku: v.product?.sku,
+        title: String(v.title || '').trim().toLowerCase(),
+        products: linked(v.product?.links),
+      }))
       .filter((v) => v.sku && v.products.length),
   };
 }

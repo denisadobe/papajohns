@@ -935,3 +935,13 @@ html.is-reach:not(.is-framed) body::before {
 .namebox--code { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; letter-spacing: 0.14em; text-transform: uppercase; }
 .key--digit { background: #f4f8dc; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
 @media (height < 760px) { html.is-framed.layout-tecnico .sim__block { display: none; } }
+
+/* suggestions: several adds, quantity in the cart */
+.upsell__item { position: relative; }
+.upsell__item.is-busy { opacity: 0.6; }
+.upsell__item.is-added { border-color: var(--green); background: var(--lime-soft); }
+.upsell__qty:not(:empty) { position: absolute; top: 0.5rem; right: 0.5rem; padding: 0.2rem 0.6rem; border-radius: var(--pill); background: var(--green); color: #fff; font-size: 0.85rem; font-weight: 700; animation: pop 0.25s; }
+.recs { margin: 0.6rem 0 0.6rem; }
+.recs__title { margin: 0 1.6rem 0.6rem; font-family: var(--condensed); font-size: 1.9rem; font-weight: 400; text-transform: uppercase; color: var(--green); }
+.recs__row { display: flex; gap: 0.8rem; padding: 0 1.6rem 0.4rem; overflow-x: auto; scrollbar-width: none; }
+.recs__item { flex: 0 0 11rem; }

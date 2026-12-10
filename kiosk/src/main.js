@@ -165,6 +165,7 @@ function reset() {
   state.payment = null;
   state.orderNumber = '';
   state.ticket = null;
+  state.reviewRecs = null;
   state.busy = false;
   state.category = CATEGORIES[0].id;
   closeOverlay();
@@ -603,46 +604,119 @@ function builder() {
         }, h('span', {}, stepMissing ? `Elige ${step.title.toLowerCase()}` : (step.kind === 'multi' ? 'Continuar' : 'Siguiente')))));
 }
 
-/* ---------- upsell after a pizza ---------- */
+/* ---------- suggestions: after a pizza, and at review ---------- */
+
+// Commerce Cross-Sells of a product and of its option products, one request per SKU
+const linkCache = new Map();
+function linksFor(sku) {
+  if (!linkCache.has(sku)) {
+    linkCache.set(sku, crossSells(sku).catch(() => {
+      linkCache.delete(sku);
+      return { products: [], options: [] };
+    }));
+  }
+  return linkCache.get(sku);
+}
 
 /**
- * Suggestions after a pizza: Commerce Cross-Sells of the chosen options (e.g. the size product),
- * then of the pizza, otherwise the Bebidas category.
+ * entries: [{ sku, chosen }] (chosen: option product SKUs, e.g. "TAM-FAM", or value titles,
+ * e.g. "Familiar"). Their options' Cross-Sells first, then the products', else Bebidas.
  */
-async function suggestionsFor(sku, chosen) {
-  const links = await crossSells(sku).catch(() => ({ products: [], options: [] }));
-  let list = [
-    ...chosen.flatMap((c) => links.options.filter((v) => v.sku === c).flatMap((v) => v.products)),
-    ...links.products,
-  ];
+async function suggestionsFor(entries) {
+  const all = await Promise.all(entries.map(async ({ sku, chosen = [] }) => {
+    const links = await linksFor(sku);
+    const wanted = chosen.map((c) => String(c).trim().toLowerCase());
+    return {
+      byOption: wanted.flatMap((c) => links.options
+        .filter((v) => v.sku?.toLowerCase() === c || v.title === c).flatMap((v) => v.products)),
+      own: links.products,
+    };
+  }));
+  let list = [...all.flatMap((x) => x.byOption), ...all.flatMap((x) => x.own)];
   if (!list.length) {
     try { await loadCategory('bebidas'); } catch (e) { /* no fallback */ }
     list = state.products.bebidas ?? [];
   }
   const seen = new Set();
-  return list.filter((p) => p.inStock !== false && !seen.has(p.sku) && seen.add(p.sku));
+  const out = list.filter((p) => p.inStock !== false && !seen.has(p.sku) && seen.add(p.sku));
+  out.forEach((p) => { if (!state.images[p.sku]) state.images[p.sku] = imageOf(p); });
+  return out;
+}
+
+/** A suggestion card: each tap adds one (the window stays open), with the quantity in the cart. */
+function suggestionCard(p, className = 'upsell__item') {
+  const badge = h('span', { class: 'upsell__qty' });
+  const card = h('button', {
+    class: className,
+    onclick: async () => {
+      card.classList.add('is-busy');
+      await quickAdd(p, null);
+      card.classList.remove('is-busy');
+      sync();
+    },
+  },
+  imageOf(p) ? h('img', { src: imageOf(p), alt: '' }) : h('span', { class: 'upsell__noimg' }),
+  badge,
+  h('span', { class: 'upsell__name' }, p.name),
+  h('strong', {}, priceOf(p) ? `+${money(priceOf(p).value, priceOf(p).currency)}` : ''));
+  function sync() {
+    const qty = qtyInCart(p.sku);
+    badge.textContent = qty ? `${qty} en tu pedido` : '';
+    card.classList.toggle('is-added', qty > 0);
+  }
+  sync();
+  return card;
 }
 
 async function offerDrink(sku, chosen = []) {
-  const all = await suggestionsFor(sku, chosen);
-  all.forEach((p) => { if (!state.images[p.sku]) state.images[p.sku] = imageOf(p); });
+  const all = await suggestionsFor([{ sku, chosen }]);
   const inCart = new Set(cartItems().map((i) => i.product.sku));
   const hasDrink = all.some((p) => inCart.has(p.sku));
   const drinks = all.filter((p) => !inCart.has(p.sku)).slice(0, 6);
   if (hasDrink || !drinks.length || state.screen !== 'menu') return;
+  const done = h('button', { class: 'btn btn--outline btn--xl btn--wide', onclick: closeOverlay }, 'No, gracias');
+  const grid = h('div', { class: 'upsell__grid' }, drinks.map((p) => suggestionCard(p)));
+  // after the first add the button becomes "Listo" (the shopper may add several)
+  grid.addEventListener('click', () => setTimeout(() => {
+    if (drinks.some((p) => qtyInCart(p.sku))) {
+      done.textContent = 'Listo';
+      done.className = 'btn btn--primary btn--xl btn--wide';
+    }
+  }, 1200));
   openOverlay(h('div', { class: 'upsell' },
     h('h2', { class: 'overlay__title' }, '¿La acompañas con una bebida?'),
-    h('div', { class: 'upsell__grid' }, drinks.map((p) => {
-      const img = imageOf(p) ? h('img', { src: imageOf(p), alt: '' }) : h('span', { class: 'upsell__noimg' });
-      return h('button', {
-        class: 'upsell__item',
-        onclick: async () => {
-          closeOverlay();
-          await quickAdd(p, null);
-        },
-      }, img, h('span', { class: 'upsell__name' }, p.name), h('strong', {}, priceOf(p) ? `+${money(priceOf(p).value, priceOf(p).currency)}` : ''));
-    })),
-    h('button', { class: 'btn btn--outline btn--xl btn--wide', onclick: closeOverlay }, 'No, gracias')), 'overlay--sheet');
+    h('p', { class: 'overlay__text' }, 'Toca para agregar. Puedes elegir varias.'),
+    grid,
+    done), 'overlay--sheet');
+}
+
+/* "Agrégale más sabor" at review: Cross-Sells of the pizzas' chosen options (e.g. the size),
+   then of the products in the cart (fallback: Bebidas) */
+function cartEntries() {
+  return [...cartItems()].reverse().map((i) => ({
+    sku: i.product.sku,
+    chosen: (i.bundle_options ?? []).filter((o) => !/^base\b/i.test(o.label))
+      .flatMap((o) => (o.values ?? []).map((v) => v.label)),
+  }));
+}
+
+function reviewSuggestions() {
+  const entries = cartEntries();
+  const key = JSON.stringify(entries);
+  if (!entries.length) return null;
+  if (state.reviewRecs?.key !== key) {
+    state.reviewRecs = { key, list: state.reviewRecs?.list ?? [] };
+    suggestionsFor(entries).then((list) => {
+      if (state.reviewRecs?.key !== key) return;
+      state.reviewRecs.list = list.slice(0, 8);
+      if (state.screen === 'review') render();
+    });
+  }
+  const { list } = state.reviewRecs;
+  if (!list.length) return null;
+  return h('section', { class: 'recs' },
+    h('h2', { class: 'recs__title' }, 'Agrégale más sabor'),
+    h('div', { class: 'recs__row' }, list.map((p) => suggestionCard(p, 'upsell__item recs__item'))));
 }
 
 /* ---------- discount coupon (Commerce Cart Price Rules, e.g. BIENVENIDA10) ---------- */
@@ -767,6 +841,7 @@ function review() {
             h('button', { class: 'stepper__btn', 'aria-label': 'Agregar uno', onclick: () => changeQty(item, item.quantity + 1) }, '+')),
           h('strong', { class: 'line__price' }, money(item.prices.row_total.value, item.prices.row_total.currency)))))))
       : h('p', { class: 'empty' }, 'Tu pedido está vacío.'),
+    items.length ? reviewSuggestions() : null,
     items.length ? couponRow() : null,
     state.error ? h('p', { class: 'error' }, state.error) : null,
     h('footer', { class: 'stickyfoot' },
