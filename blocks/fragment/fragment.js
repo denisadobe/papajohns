@@ -9,6 +9,7 @@ import { decorateMain } from '../../scripts/scripts.js';
 import {
   loadSections,
 } from '../../scripts/aem.js';
+import { IS_UE } from '../../scripts/ue-utils.js';
 
 /**
  * Loads a fragment.
@@ -46,6 +47,15 @@ export default async function decorate(block) {
   const path = link ? link.getAttribute('href') : block.textContent.trim();
   const fragment = await loadFragment(path);
   if (!fragment) return;
+
+  if (IS_UE) {
+    // editor: the fragment block stays in the page (selectable, its URL editable), with the
+    // fragment shown inside it; the fragment itself is edited in its own document
+    // (the authored row stays, hidden: it carries the URL field the properties panel edits)
+    [...block.children].forEach((row) => { row.hidden = true; });
+    block.append(...fragment.childNodes);
+    return;
+  }
 
   const wrapper = block.closest('.fragment-wrapper');
   const section = wrapper.closest('.section');

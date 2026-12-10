@@ -64,6 +64,18 @@
   display: none;
 }
 
+/* a slide without image yet (e.g. just added in the editor): keep the banner size, text on brand green */
+.carousel-hero .carousel-hero-slide:not(:has(.carousel-hero-slide-image, .carousel-hero-slide-link)) {
+  aspect-ratio: 1230 / 512;
+  background-color: var(--brand-green-900, #2d5d2a);
+  color: #fff;
+}
+
+.carousel-hero .carousel-hero-slide:not(:has(.carousel-hero-slide-image, .carousel-hero-slide-link)) .carousel-hero-slide-content {
+  inset: auto 0 0;
+  padding: 24px 32px;
+}
+
 /* a single link wraps the banner image (labelled with the link text): hide the duplicate */
 .carousel-hero .carousel-hero-slide:has(.carousel-hero-slide-link) .carousel-hero-slide-content {
   display: none;

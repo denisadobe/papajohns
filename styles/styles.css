@@ -897,3 +897,16 @@ main button.dropin-button.dropin-button--primary--disabled {
 .product-badge--orange {
   --product-badge-bg: #e8590c;
 }
+
+/*
+ * Universal Editor only (html.ue-editor, set by ue/scripts/ue.js): an item or cell the author
+ * has just added has no content yet; it keeps a visible, selectable area instead of collapsing.
+ */
+html.ue-editor main .block [data-aue-type='component']:empty,
+html.ue-editor main .block > div > div:empty,
+html.ue-editor main .block [data-aue-type='richtext']:empty,
+html.ue-editor main .block [data-aue-type='text']:empty {
+  min-height: 3rem;
+  outline: 1px dashed #a9b4a6;
+  outline-offset: -4px;
+}

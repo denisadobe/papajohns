@@ -107,6 +107,8 @@ function setupSelectionHandlers() {
 }
 
 export default () => {
+  // editor-only styles (styles/styles.css): empty items and cells stay visible and selectable
+  document.documentElement.classList.add('ue-editor');
   setupDaContentHandlers();
   setupSelectionHandlers();
 };
