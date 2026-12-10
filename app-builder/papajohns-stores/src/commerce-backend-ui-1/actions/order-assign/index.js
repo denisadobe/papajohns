@@ -1,22 +1,16 @@
 /*
- * Commerce event consumer: a new order was placed -> assign it to a pizzeria.
+ * Commerce event consumer: a new order was placed -> assign it to a pizzería.
  * Subscribed event: observer.sales_order_place_after (Commerce events provider of the workspace).
  *
- * 1. reads the order (Commerce REST) and skips orders without pizzas (the store is shared with
- *    other demo sites)
- * 2. geocodes the shipping address (Mapbox or Photon)
- * 3. delivery (flat rate): closest open pizzeria whose radius covers the address
- *    pickup (free shipping): closest open pizzeria
- * 4. adds an order comment in the Commerce admin ("Asignado a: Papa John's Providencia ...")
+ * 1. reads the order (Commerce REST); orders without pizzas are skipped (the store is shared
+ *    with other demo sites)
+ * 2. finds the pizzería (lib/assignment.js) and saves it for the orders grid column
+ * 3. adds an order comment in the Commerce admin ("Papa John's: pedido asignado a ...")
  */
 const { Core, State } = require('@adobe/aio-sdk');
-const { loadStores } = require('../lib/stores');
-const { deliveryCoverage, pickupStores } = require('../lib/geo');
-const { searchAddress } = require('../lib/address-search');
 const { commerceRequest } = require('../lib/commerce');
-const {
-  orderFromEvent, hasPizza, shippingOf, addressQuery, assignmentComment,
-} = require('../lib/assign');
+const { orderFromEvent, assignmentComment } = require('../lib/assign');
+const { computeAssignment, saveAssignment } = require('../lib/assignment');
 
 async function main(params) {
   const logger = Core.Logger('order-assign', { level: params.LOG_LEVEL || 'info' });
@@ -27,24 +21,17 @@ async function main(params) {
   }
 
   try {
+    const state = await State.init();
     const order = await commerceRequest(params, `V1/orders/${id}`);
-    const prefixes = String(params.PIZZA_SKU_PREFIXES || 'PIZ-').split(',').map((p) => p.trim()).filter(Boolean);
-    if (!hasPizza(order, prefixes)) return { statusCode: 200, body: { skipped: 'not a Papa John\'s order' } };
-
-    const { method, address } = shippingOf(order);
-    const mode = /freeshipping/i.test(method) ? 'pickup' : 'delivery';
-    const query = addressQuery(address);
-    const [point] = query ? await searchAddress(query, {
-      limit: 1, mapboxToken: params.MAPBOX_TOKEN, geoapifyKey: params.GEOAPIFY_KEY,
-    }) : [];
-
-    const stores = await loadStores(await State.init());
-    let store;
-    if (point && mode === 'delivery') store = deliveryCoverage(stores, point).store;
-    if (point && mode === 'pickup') [store] = pickupStores(stores, point, 1);
+    const assignment = await computeAssignment(params, order, state);
+    await saveAssignment(state, order.increment_id || incrementId, assignment);
+    if (!assignment.pizza) return { statusCode: 200, body: { skipped: 'not a Papa John\'s order' } };
 
     const comment = assignmentComment({
-      mode, store, distance: store?.distanceKm, address: query,
+      mode: assignment.mode,
+      store: assignment.store,
+      distance: assignment.store?.distanceKm,
+      address: assignment.query,
     });
     await commerceRequest(params, `V1/orders/${id}/comments`, {
       method: 'POST',
@@ -59,9 +46,11 @@ async function main(params) {
       },
     });
 
-
     logger.info(`order ${order.increment_id || id}: ${comment}`);
-    return { statusCode: 200, body: { order: order.increment_id || id, store: store?.id || null, comment } };
+    return {
+      statusCode: 200,
+      body: { order: order.increment_id || id, store: assignment.store?.id || null, comment },
+    };
   } catch (error) {
     logger.error(error);
     // 500 lets Adobe I/O Events retry the delivery

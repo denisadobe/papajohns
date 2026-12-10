@@ -1,0 +1,19 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "properties": {
+    "orderGridColumns": {
+      "type": "object",
+      "patternProperties": {
+        "^": {
+          "type": "object",
+          "properties": {
+            "pizzeria": { "type": "string" },
+            "entrega": { "type": "string" }
+          }
+        }
+      }
+    }
+  },
+  "required": ["orderGridColumns"]
+}

@@ -119,6 +119,26 @@ jobs:
             echo "GEOAPIFY_KEY=$GEOAPIFY_KEY"
           } >> .env
 
+      - name: API Mesh for the orders grid columns (optional)
+        if: steps.check.outputs.configured == 'true'
+        id: mesh
+        continue-on-error: true
+        working-directory: ${{ env.APP_DIR }}
+        run: |
+          aio plugins:install @adobe/aio-cli-plugin-api-mesh
+          NS=$(jq -r '.project.workspace.details.runtime.namespaces[0].name' "$RUNNER_TEMP/workspace.json")
+          sed "s#__RUNTIME_BASE__#https://$NS.adobeioruntime.net/api/v1/web/papajohns#" mesh.json > mesh.generated.json
+          if aio api-mesh:get > /dev/null 2>&1; then
+            aio api-mesh:update mesh.generated.json -c
+          else
+            aio api-mesh:create mesh.generated.json -c
+          fi
+          sleep 20
+          aio api-mesh:status || true
+          MESH_ID=$(aio api-mesh:describe 2>/dev/null | grep -io 'mesh id[^a-z0-9]*[a-z0-9-]*' | grep -o '[a-f0-9-]\{20,\}' | head -1)
+          echo "mesh id: ${MESH_ID:-none}"
+          if [ -n "$MESH_ID" ]; then echo "MESH_ID=$MESH_ID" >> .env; fi
+
       - name: Deploy
         if: steps.check.outputs.configured == 'true'
         working-directory: ${{ env.APP_DIR }}

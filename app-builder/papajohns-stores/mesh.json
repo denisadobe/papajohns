@@ -1,0 +1,27 @@
+{
+  "meshConfig": {
+    "sources": [
+      {
+        "name": "papajohns",
+        "handler": {
+          "JsonSchema": {
+            "baseUrl": "__RUNTIME_BASE__",
+            "operationHeaders": {
+              "Authorization": "Bearer {context.headers['x-ims-token']}",
+              "x-gw-ims-org-id": "{context.headers['x-gw-ims-org-id']}"
+            },
+            "operations": [
+              {
+                "type": "Query",
+                "field": "orders",
+                "path": "/order-columns?ids={args.ids}",
+                "method": "GET",
+                "responseSchema": "./schema_orders.json"
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

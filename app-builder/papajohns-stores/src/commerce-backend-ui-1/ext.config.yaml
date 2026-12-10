@@ -15,6 +15,7 @@ runtimeManifest:
           runtime: 'nodejs:22'
           inputs:
             LOG_LEVEL: info
+            MESH_ID: $MESH_ID
           annotations:
             require-adobe-auth: true
             final: true
@@ -68,4 +69,23 @@ runtimeManifest:
             GEOAPIFY_KEY: $GEOAPIFY_KEY
           annotations:
             require-adobe-auth: false
+            final: true
+        # orders grid columns "Pizzería" / "Entrega" (called by the Admin UI SDK through API Mesh)
+        order-columns:
+          function: actions/order-columns/index.js
+          web: 'yes'
+          runtime: 'nodejs:22'
+          limits:
+            timeout: 60000
+          inputs:
+            LOG_LEVEL: info
+            COMMERCE_BASE_URL: $COMMERCE_BASE_URL
+            OAUTH_CLIENT_ID: $OAUTH_CLIENT_ID
+            OAUTH_CLIENT_SECRET: $OAUTH_CLIENT_SECRET
+            OAUTH_SCOPES: $OAUTH_SCOPES
+            PIZZA_SKU_PREFIXES: $PIZZA_SKU_PREFIXES
+            MAPBOX_TOKEN: $MAPBOX_TOKEN
+            GEOAPIFY_KEY: $GEOAPIFY_KEY
+          annotations:
+            require-adobe-auth: true
             final: true

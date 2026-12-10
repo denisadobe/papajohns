@@ -5,3 +5,4 @@ dist/
 .env
 *.log
 src/commerce-backend-ui-1/web-src/src/config.json
+mesh.generated.json
