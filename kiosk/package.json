@@ -1,0 +1,18 @@
+{
+  "name": "papajohns-kiosk",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Papa John's in-store self-ordering kiosk (headless: Adobe Commerce + App Builder)",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

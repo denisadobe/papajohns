@@ -21,3 +21,6 @@ ue/build-json.mjs
 
 # App Builder apps (deployed via GitHub Actions, not served by Edge Delivery)
 app-builder/
+
+# Vercel kiosk app (built and hosted by Vercel, not served by Edge Delivery)
+kiosk/
