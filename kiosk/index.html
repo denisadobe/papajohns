@@ -6,7 +6,15 @@
     <title>Papa John's · Autoservicio</title>
   </head>
   <body>
-    <div id="app"></div>
+    <!-- On a landscape screen (desktop demo) the kiosk is shown inside a portrait totem frame -->
+    <div class="device">
+      <div class="device__screen" id="screen">
+        <div class="device__scroll" id="scroller">
+          <div id="app"></div>
+        </div>
+      </div>
+      <p class="device__caption">Autoservicio · Papa John's</p>
+    </div>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

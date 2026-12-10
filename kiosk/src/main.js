@@ -20,6 +20,31 @@ const CATEGORIES = [
 const IDLE_MS = 90 * 1000;
 
 const app = document.querySelector('#app');
+const screenRoot = document.querySelector('#screen') || document.body;
+const scroller = document.querySelector('#scroller');
+
+/*
+ * Totem frame: on a landscape screen (desktop demo) the app is laid out at the real kiosk size
+ * (1080 × 1920, portrait) and scaled to fit. ?frame=1 forces it, ?frame=0 turns it off.
+ */
+const SCREEN_W = 1080;
+const SCREEN_H = 1920;
+const BEZEL = 28;
+const frameParam = new URLSearchParams(window.location.search).get('frame');
+function fitFrame() {
+  const framed = frameParam === '1' || (frameParam !== '0' && window.innerWidth > window.innerHeight * 0.8);
+  document.documentElement.classList.toggle('is-framed', framed);
+  if (!framed) return;
+  const caption = 48;
+  const scale = Math.min(
+    (window.innerHeight - 32 - caption) / (SCREEN_H + BEZEL * 2),
+    (window.innerWidth - 32) / (SCREEN_W + BEZEL * 2),
+  );
+  document.documentElement.style.setProperty('--frame-scale', String(Math.max(scale, 0.2)));
+}
+fitFrame();
+window.addEventListener('resize', fitFrame);
+
 const state = {
   screen: 'welcome',
   store: null,
@@ -59,7 +84,8 @@ function go(screen) {
   state.screen = screen;
   state.error = '';
   render();
-  window.scrollTo(0, 0);
+  if (document.documentElement.classList.contains('is-framed')) scroller?.scrollTo(0, 0);
+  else window.scrollTo(0, 0);
 }
 
 function reset() {
@@ -86,7 +112,8 @@ function armIdle() {
 async function loadCategory(id) {
   if (state.products[id]) return;
   const list = await categoryProducts(id);
-  state.products[id] = list;
+  // sold-out products last (stable sort keeps the Commerce order otherwise)
+  state.products[id] = [...list].sort((a, b) => (a.inStock === false) - (b.inStock === false));
   list.forEach((p) => { state.images[p.sku] = imageOf(p); });
 }
 
@@ -109,7 +136,7 @@ function openSheet(content, className = '') {
     h('div', { class: 'sheet__panel' },
       h('button', { class: 'sheet__close', 'aria-label': 'Cerrar', onclick: closeSheet }),
       content));
-  document.body.append(sheet);
+  screenRoot.append(sheet);
 }
 
 function productSheet(product) {

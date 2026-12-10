@@ -291,6 +291,11 @@
     cursor: default;
 }
 
+/* Sold-out cards go to the end of the grid (within the current results page) */
+.block.product-list-page .product-discovery-product-list__grid > .dropin-product-item-card:has(.product-discovery-product-actions__builder--sold-out) {
+    order: 1;
+}
+
 .block.product-list-page .dropin-product-item-card:has(.product-discovery-product-actions__builder--sold-out) img {
     filter: grayscale(1);
     opacity: 0.55;
