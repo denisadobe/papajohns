@@ -28,7 +28,7 @@ const SEED = [
   },
 ];
 
-const FIELDS = ['id', 'name', 'address', 'comuna', 'lat', 'lng', 'radiusKm', 'etaMinutes', 'deliveryFee', 'phone', 'hours', 'open'];
+const FIELDS = ['id', 'name', 'address', 'comuna', 'lat', 'lng', 'radiusKm', 'etaMinutes', 'deliveryFee', 'phone', 'hours', 'open', 'area'];
 
 function slug(text) {
   return String(text || '')
@@ -54,6 +54,16 @@ function normalizeStore(input) {
   if (!Number.isFinite(s.deliveryFee) || s.deliveryFee < 0) s.deliveryFee = 0;
   ['address', 'comuna', 'phone', 'hours'].forEach((f) => { s[f] = String(s[f] || '').trim(); });
   s.open = s.open !== false && s.open !== 'false';
+  // optional delivery polygon drawn on the map: [[lat, lng], ...] (3 to 200 points)
+  if (Array.isArray(s.area) && s.area.length) {
+    const area = s.area
+      .map((p) => [Number(p?.[0]), Number(p?.[1])])
+      .filter(([la, ln]) => Number.isFinite(la) && Number.isFinite(ln) && Math.abs(la) <= 90 && Math.abs(ln) <= 180);
+    if (area.length < 3) throw new Error('El área de entrega necesita al menos 3 puntos.');
+    s.area = area.slice(0, 200).map(([la, ln]) => [Math.round(la * 1e6) / 1e6, Math.round(ln * 1e6) / 1e6]);
+  } else {
+    s.area = null;
+  }
   return s;
 }
 

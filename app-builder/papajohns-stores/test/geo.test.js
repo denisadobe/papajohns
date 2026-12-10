@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
-  distanceKm, deliveryCoverage, pickupStores, publicStore,
+  distanceKm, deliveryCoverage, pickupStores, publicStore, pointInPolygon,
 } = require('../src/commerce-backend-ui-1/actions/lib/geo');
 const { SEED, normalizeStore, slug } = require('../src/commerce-backend-ui-1/actions/lib/stores');
 
@@ -59,4 +59,23 @@ test('store validation and ids', () => {
   assert.throws(() => normalizeStore({ name: '', lat: 1, lng: 1, radiusKm: 1 }), /obligatorio/);
   assert.throws(() => normalizeStore({ name: 'X', lat: 200, lng: 1, radiusKm: 1 }), /Latitud/);
   assert.throws(() => normalizeStore({ name: 'X', lat: 1, lng: 1, radiusKm: 0 }), /radio/);
+});
+
+test('delivery area polygon wins over the radius', () => {
+  // small square around Providencia that excludes the test address (~0.6 km away)
+  const square = [[-33.418, -70.610], [-33.418, -70.604], [-33.423, -70.604], [-33.423, -70.610]];
+  assert.equal(pointInPolygon({ lat: -33.4205, lng: -70.607 }, square), true);
+  assert.equal(pointInPolygon(PROVIDENCIA_ADDRESS, square), false);
+  const stores = SEED.map((s) => (s.id === 'providencia' ? { ...s, area: square } : s));
+  const r = deliveryCoverage(stores, PROVIDENCIA_ADDRESS);
+  assert.notEqual(r.store?.id, 'providencia');
+  const inside = deliveryCoverage(stores, { lat: -33.4205, lng: -70.607 });
+  assert.equal(inside.store.id, 'providencia');
+});
+
+test('area validation', () => {
+  const base = { name: 'X', lat: -33.4, lng: -70.6, radiusKm: 2 };
+  assert.equal(normalizeStore({ ...base, area: [] }).area, null);
+  assert.equal(normalizeStore({ ...base, area: [[-33.4, -70.6], [-33.5, -70.6], [-33.5, -70.5]] }).area.length, 3);
+  assert.throws(() => normalizeStore({ ...base, area: [[-33.4, -70.6], [-33.5, -70.6]] }), /3 puntos/);
 });
