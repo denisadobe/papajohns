@@ -1,0 +1,151 @@
+/*
+ * Headless calls of the kiosk:
+ *  - Adobe Commerce (one GraphQL endpoint: Catalog Service for products, Commerce for the cart)
+ *  - App Builder (papajohns-stores): the pizzería of this kiosk
+ */
+const ENDPOINT = import.meta.env.VITE_COMMERCE_ENDPOINT;
+const STORES = (import.meta.env.VITE_STORES_ENDPOINT || '').replace(/\/$/, '');
+
+const HEADERS = {
+  'Content-Type': 'application/json',
+  Store: 'default',
+  'Magento-Store-Code': 'main_website_store',
+  'Magento-Store-View-Code': 'default',
+  'Magento-Website-Code': 'base',
+};
+
+export async function gql(query, variables = {}) {
+  const res = await fetch(ENDPOINT, { method: 'POST', headers: HEADERS, body: JSON.stringify({ query, variables }) });
+  const json = await res.json();
+  if (json.errors?.length) {
+    const error = new Error(json.errors[0].message);
+    error.errors = json.errors;
+    throw error;
+  }
+  return json.data;
+}
+
+/* ---------- catalog (Catalog Service) ---------- */
+
+const PRODUCT_FIELDS = `
+  __typename sku name urlKey inStock shortDescription
+  images { url roles }
+  attributes(roles: []) { name value }
+  ... on SimpleProductView { price { final { amount { value currency } } } }
+  ... on ComplexProductView {
+    priceRange { minimum { final { amount { value currency } } } }
+    options {
+      id title required multi
+      values {
+        id title inStock
+        ... on ProductViewOptionValueProduct {
+          quantity isDefault canEditQuantity
+          product { sku name price { final { amount { value currency } } } }
+        }
+      }
+    }
+  }
+`;
+
+export async function categoryProducts(category) {
+  const data = await gql(`query($filter: [SearchClauseInput!]) {
+    productSearch(phrase: "", page_size: 40, filter: $filter) {
+      items { productView { ${PRODUCT_FIELDS} } }
+    }
+  }`, { filter: [{ attribute: 'categoryPath', eq: category }] });
+  return (data.productSearch?.items ?? []).map((i) => i.productView).filter(Boolean);
+}
+
+export async function productsBySku(skus) {
+  const data = await gql(`query($skus: [String]) { products(skus: $skus) { ${PRODUCT_FIELDS} } }`, { skus });
+  return data.products ?? [];
+}
+
+/* ---------- cart (Commerce) ---------- */
+
+const CART_FIELDS = `
+  id total_quantity
+  prices { grand_total { value currency } subtotal_excluding_tax { value currency } }
+  itemsV2 {
+    items {
+      uid quantity
+      product { sku name }
+      prices { row_total { value currency } }
+      ... on BundleCartItem { bundle_options { label values { label quantity } } }
+    }
+  }
+`;
+
+export async function createCart() {
+  const data = await gql('mutation { createGuestCart { cart { id } } }');
+  return data.createGuestCart.cart.id;
+}
+
+export async function getCart(cartId) {
+  const data = await gql(`query($id: String!) { cart(cart_id: $id) { ${CART_FIELDS} } }`, { id: cartId });
+  return data.cart;
+}
+
+export async function addToCart(cartId, item) {
+  const data = await gql(`mutation($id: String!, $items: [CartItemInput!]!) {
+    addProductsToCart(cartId: $id, cartItems: $items) {
+      user_errors { code message }
+      cart { ${CART_FIELDS} }
+    }
+  }`, { id: cartId, items: [item] });
+  const { user_errors: errors, cart } = data.addProductsToCart;
+  if (errors?.length) throw new Error(errors[0].message);
+  return cart;
+}
+
+export async function updateQuantity(cartId, uid, quantity) {
+  if (quantity <= 0) {
+    const data = await gql(`mutation($id: String!, $uid: ID!) {
+      removeItemFromCart(input: { cart_id: $id, cart_item_uid: $uid }) { cart { ${CART_FIELDS} } }
+    }`, { id: cartId, uid });
+    return data.removeItemFromCart.cart;
+  }
+  const data = await gql(`mutation($id: String!, $uid: ID!, $q: Float!) {
+    updateCartItems(input: { cart_id: $id, cart_items: [{ cart_item_uid: $uid, quantity: $q }] }) {
+      cart { ${CART_FIELDS} }
+    }
+  }`, { id: cartId, uid, q: quantity });
+  return data.updateCartItems.cart;
+}
+
+/**
+ * Pickup order at this pizzería, paid at the counter ("Pago al recibir").
+ * Commerce needs an email and a shipping address: the pizzería's own address is used.
+ */
+export async function placePickupOrder(cartId, { name, phone, store }) {
+  const [firstname, ...rest] = String(name).trim().split(/\s+/);
+  const address = {
+    firstname: firstname || 'Cliente',
+    lastname: rest.join(' ') || 'Totem',
+    street: [String(store.address || store.name).replace(/\s*\(demo\)\s*$/i, '')],
+    city: store.comuna || 'Santiago',
+    region_id: 681, // Región Metropolitana de Santiago
+    postcode: '7500000',
+    country_code: 'CL',
+    telephone: phone || '+56200000000',
+    save_in_address_book: false,
+  };
+  const email = `totem.${store.id || 'local'}@papajohns-demo.cl`;
+  await gql('mutation($id: String!, $email: String!) { setGuestEmailOnCart(input: { cart_id: $id, email: $email }) { cart { id } } }', { id: cartId, email });
+  await gql('mutation($id: String!, $a: CartAddressInput!) { setShippingAddressesOnCart(input: { cart_id: $id, shipping_addresses: [{ address: $a }] }) { cart { id } } }', { id: cartId, a: address });
+  await gql('mutation($id: String!, $a: CartAddressInput!) { setBillingAddressOnCart(input: { cart_id: $id, billing_address: { address: $a } }) { cart { id } } }', { id: cartId, a: address });
+  await gql('mutation($id: String!) { setShippingMethodsOnCart(input: { cart_id: $id, shipping_methods: [{ carrier_code: "freeshipping", method_code: "freeshipping" }] }) { cart { id } } }', { id: cartId });
+  await gql('mutation($id: String!) { setPaymentMethodOnCart(input: { cart_id: $id, payment_method: { code: "cashondelivery" } }) { cart { id } } }', { id: cartId });
+  const data = await gql('mutation($id: String!) { placeOrder(input: { cart_id: $id }) { errors { code message } orderV2 { number } } }', { id: cartId });
+  const { errors, orderV2 } = data.placeOrder;
+  if (errors?.length) throw new Error(errors[0].message);
+  return orderV2.number;
+}
+
+/* ---------- App Builder ---------- */
+
+export async function kioskStore(storeId) {
+  const res = await fetch(`${STORES}/coverage?mode=pickup&lat=-33.44&lng=-70.65`);
+  const json = await res.json();
+  return (json.stores ?? []).find((s) => s.id === storeId) || json.stores?.[0] || null;
+}
