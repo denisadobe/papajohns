@@ -108,6 +108,7 @@ html.is-framed .sim {
 }
 html.is-framed .sim--info { right: calc(50% + var(--device-w, 500px) / 2 + 40px); }
 html.is-framed .sim--live { left: calc(50% + var(--device-w, 500px) / 2 + 40px); height: min(760px, calc(100vh - 48px)); }
+html.is-framed:not(.sim-live-on) .sim--live { display: none; }
 @media (width < 1180px) { html.is-framed .sim { display: none; } }
 
 .sim__eyebrow { margin: 0; color: var(--lime); font-family: var(--condensed); font-size: 15px; letter-spacing: 0.12em; text-transform: uppercase; }

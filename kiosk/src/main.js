@@ -476,16 +476,7 @@ function builder() {
     b.bump = true;
     render();
     b.bump = false;
-    // single choice: go on by itself, like a real kiosk
-    if (!multiple && b.step < b.steps.length - 1) {
-      setTimeout(() => {
-        if (state.builder === b && b.steps[b.step] === step) {
-          b.step += 1;
-          render();
-          scrollTop();
-        }
-      }, 350);
-    }
+    // the shopper moves on with "Siguiente" (no auto-advance)
   }
 
   function choiceTile(o, v, multiple, sizeIndex, sizeCount) {

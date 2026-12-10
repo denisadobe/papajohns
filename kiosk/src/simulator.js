@@ -16,6 +16,7 @@ const JOURNEY = [
 ];
 
 let refs = null;
+const LIVE_KEY = 'pj-kiosk-live-panel';
 
 function el(tag, cls, text) {
   const node = document.createElement(tag);
@@ -48,6 +49,7 @@ export function initSimulator(actions) {
         <button type="button" data-action="restart">Reiniciar totem</button>
         <button type="button" data-action="idle">Simular inactividad</button>
         <button type="button" data-action="reach">Modo accesible</button>
+        <button type="button" data-action="live" data-ref="liveToggle" aria-pressed="false">Mostrar llamadas en vivo</button>
         <a href="?frame=0">Ver sin marco</a>
       </div>
     </section>`;
@@ -81,8 +83,19 @@ export function initSimulator(actions) {
     li.dataset.id = j.id;
     return li;
   }));
+  // live panel (current order + API calls): hidden unless switched on (remembered per browser)
+  const setLive = (on) => {
+    document.documentElement.classList.toggle('sim-live-on', on);
+    refs.liveToggle.setAttribute('aria-pressed', String(on));
+    refs.liveToggle.textContent = on ? 'Ocultar llamadas en vivo' : 'Mostrar llamadas en vivo';
+    try { localStorage.setItem(LIVE_KEY, on ? '1' : '0'); } catch (e) { /* private mode */ }
+  };
+  let liveOn = false;
+  try { liveOn = localStorage.getItem(LIVE_KEY) === '1'; } catch (e) { /* private mode */ }
+  setLive(liveOn);
+  const all = { ...actions, live: () => setLive(!document.documentElement.classList.contains('sim-live-on')) };
   document.querySelectorAll('.sim [data-action]').forEach((b) => {
-    b.addEventListener('click', () => actions[b.dataset.action]?.());
+    b.addEventListener('click', () => all[b.dataset.action]?.());
   });
 
   window.addEventListener('kiosk:api', (e) => {
