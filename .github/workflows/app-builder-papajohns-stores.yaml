@@ -86,7 +86,7 @@ jobs:
         uses: adobe/aio-cli-setup-action@1.3.0
         with:
           os: ubuntu-latest
-          version: 10.x.x
+          version: 11.x.x
 
       - name: Authenticate (OAuth Server-to-Server)
         if: steps.check.outputs.configured == 'true'
