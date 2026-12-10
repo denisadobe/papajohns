@@ -167,8 +167,9 @@ async function ensureCart() {
 async function loadCategory(id) {
   if (state.products[id]) return;
   const list = await categoryProducts(id);
-  // sold-out products last (stable sort keeps the Commerce order otherwise)
-  state.products[id] = [...list].sort((a, b) => (a.inStock === false) - (b.inStock === false));
+  // products with a badge first, sold-out products last (stable sort keeps the Commerce order)
+  const rank = (p) => (p.inStock === false ? 2 : (badgeOf(p) ? 0 : 1));
+  state.products[id] = [...list].sort((a, b) => rank(a) - rank(b));
   list.forEach((p) => { state.images[p.sku] = imageOf(p); });
 }
 

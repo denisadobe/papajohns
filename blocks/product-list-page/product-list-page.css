@@ -291,7 +291,14 @@
     cursor: default;
 }
 
-/* Sold-out cards go to the end of the grid (within the current results page) */
+/*
+ * Grid order (within the current results page, Commerce order otherwise):
+ * cards with a "sello" (pj_badge) first, then the rest, sold-out cards last (even with a sello)
+ */
+.block.product-list-page .product-discovery-product-list__grid > .dropin-product-item-card:has(.product-list-page__badge) {
+    order: -1;
+}
+
 .block.product-list-page .product-discovery-product-list__grid > .dropin-product-item-card:has(.product-discovery-product-actions__builder--sold-out) {
     order: 1;
 }
