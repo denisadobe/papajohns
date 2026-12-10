@@ -6,15 +6,18 @@
     <title>Papa John's · Autoservicio</title>
   </head>
   <body>
-    <!-- On a landscape screen (desktop demo) the kiosk is shown inside a portrait totem frame -->
+    <!-- On a landscape screen (desktop demo) the kiosk is shown inside a portrait totem frame,
+         with the simulator panels on both sides -->
+    <aside class="sim sim--info" aria-label="Sobre esta demo"></aside>
     <div class="device">
       <div class="device__screen" id="screen">
         <div class="device__scroll" id="scroller">
           <div id="app"></div>
         </div>
       </div>
-      <p class="device__caption">Autoservicio · Papa John's</p>
+      <p class="device__caption">Totem de autoservicio · 1080 × 1920</p>
     </div>
+    <aside class="sim sim--live" aria-label="Actividad en vivo"></aside>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

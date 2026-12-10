@@ -14,15 +14,29 @@ const HEADERS = {
   'Magento-Website-Code': 'base',
 };
 
+/* every call is announced (kiosk:api) so the simulator panel can show it live */
+function announce(detail) {
+  window.dispatchEvent(new CustomEvent('kiosk:api', { detail: { at: new Date(), ...detail } }));
+}
+
 export async function gql(query, variables = {}) {
-  const res = await fetch(ENDPOINT, { method: 'POST', headers: HEADERS, body: JSON.stringify({ query, variables }) });
-  const json = await res.json();
-  if (json.errors?.length) {
-    const error = new Error(json.errors[0].message);
-    error.errors = json.errors;
-    throw error;
+  const op = query.match(/{\s*(\w+)/)?.[1] || 'graphql';
+  const kind = /^\s*mutation/.test(query) ? 'mutation' : 'query';
+  const started = performance.now();
+  try {
+    const res = await fetch(ENDPOINT, { method: 'POST', headers: HEADERS, body: JSON.stringify({ query, variables }) });
+    const json = await res.json();
+    if (json.errors?.length) {
+      const error = new Error(json.errors[0].message);
+      error.errors = json.errors;
+      throw error;
+    }
+    announce({ service: 'Commerce', op, kind, ms: Math.round(performance.now() - started), ok: true });
+    return json.data;
+  } catch (e) {
+    announce({ service: 'Commerce', op, kind, ms: Math.round(performance.now() - started), ok: false });
+    throw e;
   }
-  return json.data;
 }
 
 /* ---------- catalog (Catalog Service) ---------- */
@@ -117,12 +131,15 @@ export async function updateQuantity(cartId, uid, quantity) {
  * Pickup order at this pizzería, paid at the counter ("Pago al recibir").
  * Commerce needs an email and a shipping address: the pizzería's own address is used.
  */
-export async function placePickupOrder(cartId, { name, phone, store }) {
+export async function placePickupOrder(cartId, {
+  name, phone, store, payment = 'cashondelivery', mode = '',
+}) {
   const [firstname, ...rest] = String(name).trim().split(/\s+/);
   const address = {
     firstname: firstname || 'Cliente',
     lastname: rest.join(' ') || 'Totem',
-    street: [String(store.address || store.name).replace(/\s*\(demo\)\s*$/i, '')],
+    // 2nd street line: where the order comes from and "comer aquí / para llevar" (visible in the admin)
+    street: [String(store.address || store.name).replace(/\s*\(demo\)\s*$/i, ''), ['Totem', mode].filter(Boolean).join(' · ')],
     city: store.comuna || 'Santiago',
     region_id: 681, // Región Metropolitana de Santiago
     postcode: '7500000',
@@ -135,7 +152,7 @@ export async function placePickupOrder(cartId, { name, phone, store }) {
   await gql('mutation($id: String!, $a: CartAddressInput!) { setShippingAddressesOnCart(input: { cart_id: $id, shipping_addresses: [{ address: $a }] }) { cart { id } } }', { id: cartId, a: address });
   await gql('mutation($id: String!, $a: CartAddressInput!) { setBillingAddressOnCart(input: { cart_id: $id, billing_address: { address: $a } }) { cart { id } } }', { id: cartId, a: address });
   await gql('mutation($id: String!) { setShippingMethodsOnCart(input: { cart_id: $id, shipping_methods: [{ carrier_code: "freeshipping", method_code: "freeshipping" }] }) { cart { id } } }', { id: cartId });
-  await gql('mutation($id: String!) { setPaymentMethodOnCart(input: { cart_id: $id, payment_method: { code: "cashondelivery" } }) { cart { id } } }', { id: cartId });
+  await gql('mutation($id: String!, $code: String!) { setPaymentMethodOnCart(input: { cart_id: $id, payment_method: { code: $code } }) { cart { id } } }', { id: cartId, code: payment });
   const data = await gql('mutation($id: String!) { placeOrder(input: { cart_id: $id }) { errors { code message } orderV2 { number } } }', { id: cartId });
   const { errors, orderV2 } = data.placeOrder;
   if (errors?.length) throw new Error(errors[0].message);
@@ -145,7 +162,9 @@ export async function placePickupOrder(cartId, { name, phone, store }) {
 /* ---------- App Builder ---------- */
 
 export async function kioskStore(storeId) {
+  const started = performance.now();
   const res = await fetch(`${STORES}/coverage?mode=pickup&lat=-33.44&lng=-70.65`);
   const json = await res.json();
+  announce({ service: 'App Builder', op: 'coverage (pickup)', kind: 'action', ms: Math.round(performance.now() - started), ok: res.ok });
   return (json.stores ?? []).find((s) => s.id === storeId) || json.stores?.[0] || null;
 }

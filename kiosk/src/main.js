@@ -1,7 +1,11 @@
 /*
  * Papa John's self-ordering kiosk (headless): Adobe Commerce catalog + cart + order, and the
- * App Builder app for the pizzería of this kiosk. Pickup at this pizzería, paid at the counter.
- * Screens: welcome -> menu (categories, products) -> product sheet -> cart -> checkout -> done.
+ * App Builder app for the pizzería of this kiosk.
+ *
+ * Kiosk flow (one decision per screen, big targets, little scrolling):
+ *   attract -> mode (comer aquí / para llevar) -> menu -> pizza builder (steps) -> upsell
+ *   -> review -> name (on-screen keyboard) -> pay (card terminal / at the counter) -> ticket
+ * On a landscape screen the kiosk is shown in a totem frame with a simulator panel around it.
  */
 import './style.css';
 import {
@@ -11,52 +15,65 @@ import {
   money, imageOf, priceOf, badgeOf, isBundle, toModel, initialSelection, total, missingRequired,
   soldOut, cartOptionUids, groups,
 } from './bundle.js';
+import { initSimulator, simUpdate } from './simulator.js';
 
 const STORE_ID = import.meta.env.VITE_KIOSK_STORE_ID || 'providencia';
 const CATEGORIES = [
-  { id: 'pizzas', label: 'Pizzas' },
-  { id: 'bebidas', label: 'Bebidas' },
+  { id: 'pizzas', label: 'Pizzas', icon: 'pizza' },
+  { id: 'bebidas', label: 'Bebidas', icon: 'drink' },
 ];
-const IDLE_MS = 90 * 1000;
+const MODES = {
+  aqui: { label: 'Comer aquí', icon: 'tray' },
+  llevar: { label: 'Para llevar', icon: 'bag' },
+};
+const IDLE_MS = 60 * 1000;
+const IDLE_COUNTDOWN = 15;
 
 const app = document.querySelector('#app');
 const screenRoot = document.querySelector('#screen') || document.body;
 const scroller = document.querySelector('#scroller');
 
-/*
- * Totem frame: on a landscape screen (desktop demo) the app is laid out at the real kiosk size
- * (1080 × 1920, portrait) and scaled to fit. ?frame=1 forces it, ?frame=0 turns it off.
- */
+/* ---------- totem frame (landscape screens) ---------- */
+
 const SCREEN_W = 1080;
 const SCREEN_H = 1920;
 const BEZEL = 28;
 const frameParam = new URLSearchParams(window.location.search).get('frame');
+const isFramed = () => document.documentElement.classList.contains('is-framed');
 function fitFrame() {
   const framed = frameParam === '1' || (frameParam !== '0' && window.innerWidth > window.innerHeight * 0.8);
   document.documentElement.classList.toggle('is-framed', framed);
   if (!framed) return;
   const caption = 48;
-  const scale = Math.min(
+  const scale = Math.max(0.2, Math.min(
     (window.innerHeight - 32 - caption) / (SCREEN_H + BEZEL * 2),
     (window.innerWidth - 32) / (SCREEN_W + BEZEL * 2),
-  );
-  document.documentElement.style.setProperty('--frame-scale', String(Math.max(scale, 0.2)));
+  ));
+  document.documentElement.style.setProperty('--frame-scale', String(scale));
+  document.documentElement.style.setProperty('--device-w', `${Math.round((SCREEN_W + BEZEL * 2) * scale)}px`);
 }
 fitFrame();
 window.addEventListener('resize', fitFrame);
 
+/* ---------- state ---------- */
+
 const state = {
-  screen: 'welcome',
+  screen: 'attract',
+  mode: null,
   store: null,
   category: CATEGORIES[0].id,
   products: {},
   images: {},
   cartId: null,
   cart: null,
+  builder: null,
   busy: false,
   error: '',
+  name: '',
+  payment: null,
   orderNumber: '',
-  customer: { name: '', phone: '' },
+  ticket: null,
+  reach: false,
 };
 
 /* ---------- helpers ---------- */
@@ -77,37 +94,75 @@ function h(tag, attrs = {}, ...children) {
   return node;
 }
 
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const ICONS = {
+  pizza: 'M12 2C7 2 3.2 4 1.5 6.3L12 22 22.5 6.3C20.8 4 17 2 12 2Zm-3 6a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3Zm5 4a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3ZM12 4c3.4 0 6.4 1.1 8 2.6l-.9 1.3C17.6 6.7 15 6 12 6s-5.6.7-7.1 1.9L4 6.6C5.6 5.1 8.6 4 12 4Z',
+  drink: 'M7 2h10l-.4 3H20v2h-1.6l-1.6 13.2A2 2 0 0 1 14.8 22H9.2a2 2 0 0 1-2-1.8L5.6 7H4V5h3.4L7 2Zm.6 5 .4 3h8l.4-3H7.6Z',
+  tray: 'M4 18h16v2H4v-2Zm8-14a8 8 0 0 1 8 8v4H4v-4a8 8 0 0 1 8-8Zm-1-2h2v2h-2V2Z',
+  bag: 'M6 7V6a6 6 0 0 1 12 0v1h3l-1.5 15h-15L3 7h3Zm2 0h8V6a4 4 0 0 0-8 0v1Z',
+  card: 'M2 6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6Zm2 2v2h16V8H4Zm0 5v5h16v-5H4Zm2 2h5v2H6v-2Z',
+  cash: 'M3 6h18v12H3V6Zm2 2v8h14V8H5Zm7 1.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5ZM1 20h22v2H1v-2Z',
+  check: 'M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2Z',
+  access: 'M12 2a2 2 0 1 1 0 4 2 2 0 0 1 0-4Zm-1 5h2v5h4.5l2.8 6.4-1.8.8-2.3-5.2H11V7Zm-2 3.3v2.2A4.5 4.5 0 1 0 15 18.6l1.3 1.7A6.5 6.5 0 1 1 9 10.3Z',
+  back: 'M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20v-2Z',
+  close: 'M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6L19 6.4Z',
+  wave: 'M5 9a7 7 0 0 1 0 6M8.5 7a10.5 10.5 0 0 1 0 10M12 5a14 14 0 0 1 0 14',
+};
+function icon(name, cls = 'icon') {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('class', cls);
+  svg.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS(SVG_NS, 'path');
+  path.setAttribute('d', ICONS[name]);
+  if (name === 'wave') {
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', 'currentColor');
+    path.setAttribute('stroke-width', '2');
+    path.setAttribute('stroke-linecap', 'round');
+  }
+  svg.append(path);
+  return svg;
+}
+
+const cartItems = () => state.cart?.itemsV2?.items ?? [];
 const cartCount = () => state.cart?.total_quantity || 0;
 const cartTotal = () => state.cart?.prices?.grand_total;
+const totalText = () => money(cartTotal()?.value || 0, cartTotal()?.currency || 'USD');
+const qtyInCart = (sku) => cartItems().filter((i) => i.product.sku === sku).reduce((s, i) => s + i.quantity, 0);
+const plain = (html) => String(html || '').replace(/<[^>]+>/g, '').trim();
+
+function scrollTop() {
+  if (isFramed()) scroller?.scrollTo(0, 0);
+  else window.scrollTo(0, 0);
+}
 
 function go(screen) {
   state.screen = screen;
   state.error = '';
   render();
-  if (document.documentElement.classList.contains('is-framed')) scroller?.scrollTo(0, 0);
-  else window.scrollTo(0, 0);
+  scrollTop();
 }
 
 function reset() {
   state.cartId = null;
   state.cart = null;
-  state.customer = { name: '', phone: '' };
+  state.mode = null;
+  state.builder = null;
+  state.name = '';
+  state.payment = null;
   state.orderNumber = '';
-  closeSheet();
-  go('welcome');
+  state.ticket = null;
+  state.busy = false;
+  state.category = CATEGORIES[0].id;
+  closeOverlay();
+  go('attract');
 }
 
-/* ---------- idle: back to the welcome screen ---------- */
-
-let idleTimer;
-function armIdle() {
-  clearTimeout(idleTimer);
-  if (state.screen === 'welcome') return;
-  idleTimer = setTimeout(reset, IDLE_MS);
+async function ensureCart() {
+  if (!state.cartId) state.cartId = await createCart();
+  return state.cartId;
 }
-['pointerdown', 'keydown'].forEach((e) => window.addEventListener(e, armIdle, { passive: true }));
-
-/* ---------- data ---------- */
 
 async function loadCategory(id) {
   if (state.products[id]) return;
@@ -117,287 +172,622 @@ async function loadCategory(id) {
   list.forEach((p) => { state.images[p.sku] = imageOf(p); });
 }
 
-async function ensureCart() {
-  if (!state.cartId) state.cartId = await createCart();
-  return state.cartId;
+/* ---------- overlays (modals inside the kiosk screen) ---------- */
+
+let overlay;
+function closeOverlay() {
+  overlay?.remove();
+  overlay = null;
+}
+function openOverlay(content, className = '') {
+  closeOverlay();
+  overlay = h('div', { class: `overlay ${className}` }, h('div', { class: 'overlay__panel' }, content));
+  screenRoot.append(overlay);
+  return overlay;
 }
 
-/* ---------- sheet (product builder / cart) ---------- */
-
-let sheet;
-function closeSheet() {
-  sheet?.remove();
-  sheet = null;
+function toast(text) {
+  const node = h('div', { class: 'toast' }, icon('check', 'toast__icon'), text);
+  screenRoot.append(node);
+  setTimeout(() => node.remove(), 1800);
 }
 
-function openSheet(content, className = '') {
-  closeSheet();
-  sheet = h('div', { class: `sheet ${className}`, onclick: (e) => { if (e.target === sheet) closeSheet(); } },
-    h('div', { class: 'sheet__panel' },
-      h('button', { class: 'sheet__close', 'aria-label': 'Cerrar', onclick: closeSheet }),
-      content));
-  screenRoot.append(sheet);
+/** Product photo flies to the order bar */
+function flyToBar(fromImg) {
+  const bar = screenRoot.querySelector('.orderbar__count');
+  if (!fromImg || !bar || !fromImg.animate) return;
+  const rootBox = screenRoot.getBoundingClientRect();
+  const scale = isFramed() ? rootBox.width / SCREEN_W : 1;
+  const a = fromImg.getBoundingClientRect();
+  const b = bar.getBoundingClientRect();
+  const ghost = fromImg.cloneNode();
+  ghost.className = 'fly';
+  const left = (a.left - rootBox.left) / scale;
+  const top = (a.top - rootBox.top) / scale;
+  Object.assign(ghost.style, {
+    left: `${left}px`, top: `${top}px`, width: `${a.width / scale}px`, height: `${a.height / scale}px`,
+  });
+  screenRoot.append(ghost);
+  const dx = (b.left - a.left + b.width / 2 - a.width / 2) / scale;
+  const dy = (b.top - a.top + b.height / 2 - a.height / 2) / scale;
+  ghost.animate([
+    { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+    { transform: `translate(${dx}px, ${dy}px) scale(0.12)`, opacity: 0.6 },
+  ], { duration: 650, easing: 'cubic-bezier(.5,-0.3,.7,1)' }).finished.then(() => ghost.remove(), () => ghost.remove());
 }
 
-function productSheet(product) {
-  state.error = '';
-  const bundle = isBundle(product);
-  const model = bundle ? toModel(product) : [];
-  const selection = bundle ? initialSelection(model) : new Map();
-  const currency = priceOf(product)?.currency || 'USD';
-  let quantity = 1;
+/* ---------- idle: "¿Sigues ahí?" then back to the attract screen ---------- */
 
-  const footer = h('div', { class: 'sheet__footer' });
-  const body = h('div', { class: 'sheet__body' });
-
-  const unitPrice = () => (bundle ? total(model, selection) : priceOf(product)?.value || 0);
-
-  function renderFooter() {
-    footer.textContent = '';
-    const missing = bundle ? missingRequired(model, selection) : null;
-    const out = (bundle && soldOut(product, model)) || product.inStock === false;
-    footer.append(
-      h('div', { class: 'stepper' },
-        h('button', { class: 'stepper__btn', 'aria-label': 'Quitar uno', disabled: quantity <= 1, onclick: () => { quantity -= 1; renderFooter(); } }, '−'),
-        h('span', { class: 'stepper__value' }, quantity),
-        h('button', { class: 'stepper__btn', 'aria-label': 'Agregar uno', onclick: () => { quantity += 1; renderFooter(); } }, '+')),
-      h('button', {
-        class: 'btn btn--primary btn--add',
-        disabled: out || !!missing || state.busy,
-        onclick: async () => {
-          state.busy = true;
-          renderFooter();
-          try {
-            const id = await ensureCart();
-            const item = { sku: product.sku, quantity };
-            if (bundle) item.selected_options = cartOptionUids(selection);
-            state.cart = await addToCart(id, item);
-            closeSheet();
-            render();
-          } catch (e) {
-            state.error = e.message;
-            renderFooter();
-          } finally {
-            state.busy = false;
-            if (sheet) renderFooter();
-          }
-        },
-      },
-      h('span', {}, out ? 'Agotado' : (missing ? `Elige ${missing.group.toLowerCase()}` : 'Agregar')),
-      !out && !missing ? h('span', {}, money(unitPrice() * quantity, currency)) : null),
-    );
-    if (state.error) footer.prepend(h('p', { class: 'sheet__error' }, state.error));
-  }
-
-  // hidden "Base" items are always in the pizza: the size rows show the pizza price with them
-  const baseCost = model.filter((o) => o.hidden).reduce((sum, o) => sum + o.values
-    .filter((v) => selection.get(o.id).has(v.id))
-    .reduce((s, v) => s + v.price * selection.get(o.id).get(v.id), 0), 0);
-  const absolute = (o) => o.required && !o.multi && o.values.every((v) => v.price > 0);
-  const sizeOption = model.find((o) => !o.hidden && absolute(o));
-
-  function optionRow(o, v) {
-    const multiple = o.multi || !o.required;
-    const chosen = selection.get(o.id);
-    const checked = chosen.has(v.id);
-    let priceText = v.price > 0 ? `+${money(v.price, currency)}` : '';
-    if (absolute(o)) priceText = money(v.price + (o === sizeOption ? baseCost : 0), currency);
-    return h('button', {
-      class: `choice ${checked ? 'is-checked' : ''} ${v.inStock ? '' : 'is-out'} choice--${multiple ? 'check' : 'radio'}`,
-      disabled: !v.inStock,
-      onclick: () => {
-        if (!multiple) {
-          chosen.clear();
-          chosen.set(v.id, v.quantity);
-        } else if (checked) {
-          chosen.delete(v.id);
-        } else {
-          if (!o.multi) chosen.clear();
-          chosen.set(v.id, v.quantity);
-        }
-        renderBody();
-        renderFooter();
-      },
-    },
-    h('span', { class: 'choice__control' }),
-    h('span', { class: 'choice__label' }, v.title),
-    h('span', { class: 'choice__price' }, v.inStock ? priceText : 'Agotado'));
-  }
-
-  function renderBody() {
-    body.textContent = '';
-    const img = imageOf(product);
-    const badge = badgeOf(product);
-    body.append(h('div', { class: 'sheet__hero' },
-      img ? h('img', { src: img, alt: '' }) : null,
-      badge ? h('span', { class: `badge badge--${badge.tone}` }, badge.text) : null,
-      h('h2', { class: 'sheet__title' }, product.name)));
-    const description = (product.shortDescription || '').replace(/<[^>]+>/g, '').trim();
-    if (description) body.append(h('p', { class: 'sheet__desc' }, description));
-    groups(model).forEach((g) => {
-      body.append(h('section', { class: 'group' },
-        h('h3', { class: 'group__title' }, g.name, g.required ? h('span', { class: 'group__required' }, 'Requerido') : null),
-        g.options.flatMap((o) => o.values.map((v) => optionRow(o, v)))));
-    });
-  }
-
-  renderBody();
-  renderFooter();
-  openSheet(h('div', { class: 'sheet__content' }, body, footer), 'sheet--product');
-}
-
-function cartSheet() {
-  const content = h('div', { class: 'sheet__content' });
-  function renderCart() {
-    content.textContent = '';
-    const items = state.cart?.itemsV2?.items ?? [];
-    content.append(h('div', { class: 'sheet__body' },
-      h('h2', { class: 'cart__title' }, 'Tu pedido'),
-      items.length ? h('ul', { class: 'cart__list' }, items.map((item) => h('li', { class: 'cart__item' },
-        state.images[item.product.sku] ? h('img', { class: 'cart__img', src: state.images[item.product.sku], alt: '' }) : h('span', { class: 'cart__img' }),
-        h('div', { class: 'cart__info' },
-          h('strong', {}, item.product.name),
-          h('ul', { class: 'cart__options' }, (item.bundle_options ?? [])
-            .filter((o) => !/^base\b/i.test(o.label))
-            .map((o) => h('li', {}, `${o.label}: ${o.values.map((v) => (v.quantity > 1 ? `${v.label} x${v.quantity}` : v.label)).join(', ')}`))),
-          h('div', { class: 'cart__row' },
-            h('div', { class: 'stepper stepper--small' },
-              h('button', { class: 'stepper__btn', 'aria-label': 'Quitar uno', onclick: () => change(item, item.quantity - 1) }, '−'),
-              h('span', { class: 'stepper__value' }, item.quantity),
-              h('button', { class: 'stepper__btn', 'aria-label': 'Agregar uno', onclick: () => change(item, item.quantity + 1) }, '+')),
-            h('strong', { class: 'cart__price' }, money(item.prices.row_total.value, item.prices.row_total.currency)))))))
-        : h('p', { class: 'cart__empty' }, 'Tu pedido está vacío.')),
-    h('div', { class: 'sheet__footer' },
-      h('div', { class: 'cart__total' }, h('span', {}, 'Total'), h('strong', {}, money(cartTotal()?.value, cartTotal()?.currency))),
-      h('button', { class: 'btn btn--primary btn--wide', disabled: !items.length, onclick: () => { closeSheet(); go('checkout'); } }, 'Continuar')));
-  }
-  async function change(item, quantity) {
-    try {
-      state.cart = await updateQuantity(state.cartId, item.uid, quantity);
-      renderCart();
-      render();
-    } catch (e) {
-      content.prepend(h('p', { class: 'sheet__error' }, e.message));
+let idleTimer;
+let countdownTimer;
+function showIdle() {
+  if (['attract', 'done'].includes(state.screen)) return;
+  let left = IDLE_COUNTDOWN;
+  const counter = h('span', { class: 'idle__count' }, left);
+  openOverlay(h('div', { class: 'idle' },
+    h('p', { class: 'idle__ring' }, counter),
+    h('h2', { class: 'overlay__title' }, '¿Sigues ahí?'),
+    h('p', { class: 'overlay__text' }, 'Tu pedido se cancelará si no tocas la pantalla.'),
+    h('button', { class: 'btn btn--primary btn--xl', onclick: () => { clearInterval(countdownTimer); closeOverlay(); armIdle(); } }, 'Sí, sigo aquí')), 'overlay--center');
+  clearInterval(countdownTimer);
+  countdownTimer = setInterval(() => {
+    left -= 1;
+    counter.textContent = left;
+    if (left <= 0) {
+      clearInterval(countdownTimer);
+      reset();
     }
-  }
-  renderCart();
-  openSheet(content, 'sheet--cart');
+  }, 1000);
+}
+function armIdle() {
+  clearTimeout(idleTimer);
+  if (['attract', 'done'].includes(state.screen)) return;
+  idleTimer = setTimeout(showIdle, IDLE_MS);
+}
+['pointerdown', 'keydown'].forEach((e) => window.addEventListener(e, () => {
+  if (!overlay?.classList.contains('overlay--center') || !overlay.querySelector('.idle')) armIdle();
+}, { passive: true }));
+
+/* ---------- accessibility: "modo accesible" brings the UI down to reach height ---------- */
+
+function setReach(on) {
+  state.reach = on;
+  document.documentElement.classList.toggle('is-reach', on);
+  render();
+}
+function reachButton() {
+  return h('button', {
+    class: `reach ${state.reach ? 'is-on' : ''}`,
+    'aria-pressed': state.reach ? 'true' : 'false',
+    'aria-label': 'Modo accesible',
+    onclick: () => setReach(!state.reach),
+  }, icon('access'));
 }
 
-/* ---------- screens ---------- */
+/* ---------- cart actions ---------- */
 
-function header() {
+async function quickAdd(product, imgNode) {
+  if (state.busy) return;
+  state.busy = true;
+  try {
+    const id = await ensureCart();
+    flyToBar(imgNode);
+    state.cart = await addToCart(id, { sku: product.sku, quantity: 1 });
+    toast(`${product.name} agregado`);
+  } catch (e) {
+    toast(`No se pudo agregar: ${e.message}`);
+  } finally {
+    state.busy = false;
+    render();
+  }
+}
+
+async function changeQty(item, quantity) {
+  try {
+    state.cart = await updateQuantity(state.cartId, item.uid, quantity);
+  } catch (e) {
+    state.error = e.message;
+  }
+  render();
+}
+
+/* ---------- screens: attract + mode ---------- */
+
+let slideTimer;
+function attract() {
+  const pizzas = (state.products.pizzas ?? []).filter((p) => p.inStock !== false && imageOf(p));
+  const slides = h('div', { class: 'attract__slides' }, pizzas.slice(0, 6).map((p, i) => h('figure', { class: `attract__slide ${i === 0 ? 'is-on' : ''}` },
+    h('img', { src: imageOf(p), alt: '' }),
+    h('figcaption', {}, p.name))));
+  clearInterval(slideTimer);
+  slideTimer = setInterval(() => {
+    const all = [...slides.children];
+    if (all.length < 2 || state.screen !== 'attract') return;
+    const on = all.findIndex((s) => s.classList.contains('is-on'));
+    all[on]?.classList.remove('is-on');
+    all[(on + 1) % all.length].classList.add('is-on');
+  }, 3500);
+  return h('main', { class: 'attract', onclick: () => go('mode') },
+    slides,
+    h('div', { class: 'attract__content' },
+      h('img', { class: 'attract__logo', src: '/logo.svg', alt: "Papa John's" }),
+      h('h1', { class: 'attract__title' }, 'Pide aquí', h('br'), 'y retira en mesón'),
+      h('p', { class: 'attract__store' }, state.store?.name || "Papa John's"),
+      h('p', { class: 'attract__cta' }, h('span', { class: 'attract__hand' }), 'Toca la pantalla para comenzar')));
+}
+
+function modeScreen() {
+  return h('main', { class: 'mode' },
+    h('img', { class: 'mode__logo', src: '/logo.svg', alt: "Papa John's" }),
+    h('h1', { class: 'screen-title' }, '¿Dónde vas a comer?'),
+    h('div', { class: 'mode__options' }, Object.entries(MODES).map(([id, m]) => h('button', {
+      class: 'bigtile',
+      onclick: () => {
+        state.mode = id;
+        go('menu');
+      },
+    }, icon(m.icon, 'bigtile__icon'), h('span', { class: 'bigtile__label' }, m.label)))),
+    h('button', { class: 'btn btn--ghost', onclick: reset }, 'Volver'),
+    reachButton());
+}
+
+/* ---------- menu ---------- */
+
+function topbar(extra) {
   return h('header', { class: 'top' },
     h('img', { class: 'top__logo', src: '/logo.svg', alt: "Papa John's" }),
-    h('div', { class: 'top__store' }, h('span', {}, 'Retiro en'), h('strong', {}, state.store?.name || "Papa John's")),
-    h('button', { class: 'btn btn--ghost', onclick: reset }, 'Cancelar'));
+    h('div', { class: 'top__chips' },
+      h('span', { class: 'chip' }, `Retiro en ${state.store?.name?.replace(/^Papa John's\s*/i, '') || 'local'}`),
+      state.mode ? h('button', { class: 'chip chip--action', onclick: () => go('mode') }, MODES[state.mode].label) : null),
+    extra || h('button', { class: 'btn btn--ghost btn--sm', onclick: confirmCancel }, 'Cancelar'));
 }
 
-function cartBar() {
-  if (!cartCount()) return null;
-  return h('button', { class: 'cartbar', onclick: cartSheet },
-    h('span', { class: 'cartbar__count' }, cartCount()),
-    h('span', {}, 'Ver mi pedido'),
-    h('strong', {}, money(cartTotal()?.value, cartTotal()?.currency)));
+function confirmCancel() {
+  if (!cartCount()) {
+    reset();
+    return;
+  }
+  openOverlay(h('div', { class: 'confirm' },
+    h('h2', { class: 'overlay__title' }, '¿Cancelar tu pedido?'),
+    h('p', { class: 'overlay__text' }, 'Se borrarán los productos que agregaste.'),
+    h('div', { class: 'overlay__actions' },
+      h('button', { class: 'btn btn--outline btn--xl', onclick: closeOverlay }, 'Seguir pidiendo'),
+      h('button', { class: 'btn btn--primary btn--xl', onclick: reset }, 'Sí, cancelar'))), 'overlay--center');
 }
 
-function welcome() {
-  return h('main', { class: 'welcome', onclick: () => go('menu') },
-    h('img', { class: 'welcome__logo', src: '/logo.svg', alt: "Papa John's" }),
-    h('p', { class: 'welcome__store' }, state.store?.name || "Papa John's"),
-    h('h1', { class: 'welcome__title' }, 'Arma tu pedido aquí'),
-    h('p', { class: 'welcome__sub' }, 'Elige, personaliza y retira en el mostrador. Pagas en caja.'),
-    h('button', { class: 'btn btn--primary btn--huge' }, 'Toca para comenzar'));
-}
-
-function productCard(p) {
+function productTile(p) {
   const price = priceOf(p);
-  const img = imageOf(p);
   const badge = badgeOf(p);
   const out = p.inStock === false;
-  return h('button', { class: `card ${out ? 'is-out' : ''}`, disabled: out, onclick: () => productSheet(p) },
-    h('span', { class: 'card__media' }, img ? h('img', { src: img, alt: '', loading: 'lazy' }) : null,
-      badge ? h('span', { class: `badge badge--${badge.tone}` }, badge.text) : null),
-    h('span', { class: 'card__name' }, p.name),
-    h('span', { class: 'card__price' }, out ? 'Agotado' : (price ? `${isBundle(p) ? 'Desde ' : ''}${money(price.value, price.currency)}` : '')));
+  const bundle = isBundle(p);
+  const img = imageOf(p) ? h('img', { src: imageOf(p), alt: '', loading: 'lazy' }) : null;
+  const qty = qtyInCart(p.sku);
+  const open = () => (bundle ? openBuilder(p) : quickAdd(p, img));
+  return h('div', { class: `tile ${out ? 'is-out' : ''}` },
+    h('button', { class: 'tile__media', disabled: out, onclick: open, 'aria-label': p.name },
+      img,
+      badge && !out ? h('span', { class: `badge badge--${badge.tone}` }, badge.text) : null,
+      out ? h('span', { class: 'tile__soldout' }, 'Agotado') : null,
+      qty ? h('span', { class: 'tile__qty' }, qty) : null),
+    h('div', { class: 'tile__body' },
+      h('h3', { class: 'tile__name' }, p.name),
+      plain(p.shortDescription) ? h('p', { class: 'tile__desc' }, plain(p.shortDescription)) : null,
+      h('div', { class: 'tile__foot' },
+        h('span', { class: 'tile__price' }, price ? `${bundle ? 'Desde ' : ''}${money(price.value, price.currency)}` : ''),
+        out ? null : h('button', {
+          class: `tile__add ${bundle ? 'tile__add--build' : ''}`,
+          'aria-label': bundle ? `Armar ${p.name}` : `Agregar ${p.name}`,
+          onclick: open,
+        }, bundle ? 'Armar' : '+'))));
+}
+
+function orderBar() {
+  const items = cartItems();
+  return h('footer', { class: `orderbar ${items.length ? '' : 'is-empty'}` },
+    reachButton(),
+    h('button', { class: 'orderbar__summary', disabled: !items.length, onclick: () => go('review') },
+      h('span', { class: 'orderbar__count' }, cartCount()),
+      h('span', { class: 'orderbar__text' },
+        h('strong', {}, 'Mi pedido'),
+        h('span', {}, items.length ? `${totalText()} · ver detalle` : 'Toca un producto para agregarlo')),
+      h('span', { class: 'orderbar__thumbs' }, items.slice(0, 4).map((i) => (state.images[i.product.sku]
+        ? h('img', { src: state.images[i.product.sku], alt: '' }) : null)))),
+    h('button', { class: 'btn btn--lime btn--pay', disabled: !items.length, onclick: () => go('review') }, 'Pagar'));
 }
 
 function menu() {
   const list = state.products[state.category];
-  const main = h('main', { class: 'menu' },
-    header(),
-    h('nav', { class: 'tabs' }, CATEGORIES.map((c) => h('button', {
-      class: `tabs__tab ${c.id === state.category ? 'is-active' : ''}`,
-      onclick: async () => {
-        state.category = c.id;
-        render();
-        await loadCategory(c.id).catch((e) => { state.error = e.message; });
-        render();
-      },
-    }, c.label))),
-    list ? h('div', { class: 'grid' }, list.map(productCard)) : h('p', { class: 'loading' }, 'Cargando…'),
-    cartBar());
-  return main;
+  const cat = CATEGORIES.find((c) => c.id === state.category);
+  return h('main', { class: 'menu' },
+    topbar(),
+    h('div', { class: 'menu__layout' },
+      h('nav', { class: 'rail', 'aria-label': 'Categorías' }, CATEGORIES.map((c) => h('button', {
+        class: `rail__item ${c.id === state.category ? 'is-active' : ''}`,
+        onclick: async () => {
+          state.category = c.id;
+          render();
+          scrollTop();
+          await loadCategory(c.id).catch((e) => { state.error = e.message; });
+          render();
+        },
+      }, icon(c.icon, 'rail__icon'), h('span', {}, c.label)))),
+      h('section', { class: 'menu__content' },
+        state.category === 'pizzas' ? h('div', { class: 'promo' },
+          h('strong', {}, 'Arma tu pizza a tu gusto'),
+          h('span', {}, 'Elige tamaño, masa e ingredientes en 3 pasos')) : null,
+        h('h2', { class: 'menu__title' }, cat.label, list ? h('span', {}, `${list.filter((p) => p.inStock !== false).length} disponibles`) : null),
+        list ? h('div', { class: 'tiles' }, list.map(productTile)) : h('p', { class: 'loading' }, 'Cargando el menú…'),
+        state.error ? h('p', { class: 'error' }, state.error) : null)),
+    orderBar());
 }
 
-function checkout() {
-  const name = h('input', { class: 'field__input', value: state.customer.name, placeholder: 'Tu nombre', autocomplete: 'off' });
-  const phone = h('input', { class: 'field__input', value: state.customer.phone, placeholder: '+56 9 1234 5678', inputmode: 'tel', autocomplete: 'off' });
-  const submit = h('button', {
-    class: 'btn btn--primary btn--wide',
-    onclick: async () => {
-      state.customer = { name: name.value.trim(), phone: phone.value.trim() };
-      if (!state.customer.name) {
-        state.error = 'Escribe tu nombre para llamarte cuando tu pedido esté listo.';
-        render();
-        return;
-      }
-      state.busy = true;
-      render();
-      try {
-        state.orderNumber = await placePickupOrder(state.cartId, { ...state.customer, store: state.store || { id: STORE_ID } });
-        state.busy = false;
-        go('done');
-        setTimeout(() => { if (state.screen === 'done') reset(); }, 25000);
-      } catch (e) {
-        state.busy = false;
-        state.error = `No pudimos registrar tu pedido (${e.message}). Pide ayuda en el mostrador.`;
-        render();
-      }
+/* ---------- pizza builder: one step per screen ---------- */
+
+function openBuilder(product) {
+  const model = toModel(product);
+  const selection = initialSelection(model);
+  const visible = groups(model);
+  const steps = [
+    ...visible.filter((g) => g.required).map((g) => ({ kind: 'single', title: g.name, groups: [g] })),
+  ];
+  const extras = visible.filter((g) => !g.required);
+  if (extras.length) steps.push({ kind: 'multi', title: 'Ingredientes', groups: extras });
+  steps.push({ kind: 'summary', title: 'Listo' });
+  state.builder = {
+    product, model, selection, steps, step: 0, quantity: 1, bump: false,
+  };
+  go('builder');
+}
+
+function builderPricing(b) {
+  const baseCost = b.model.filter((o) => o.hidden).reduce((sum, o) => sum + o.values
+    .filter((v) => b.selection.get(o.id).has(v.id))
+    .reduce((s, v) => s + v.price * b.selection.get(o.id).get(v.id), 0), 0);
+  const absolute = (o) => o.required && !o.multi && o.values.every((v) => v.price > 0);
+  const sizeOption = b.model.find((o) => !o.hidden && absolute(o));
+  return { baseCost, absolute, sizeOption };
+}
+
+function chosenText(b, option) {
+  const chosen = b.selection.get(option.id);
+  return option.values.filter((v) => chosen.has(v.id)).map((v) => v.title);
+}
+
+function builder() {
+  const b = state.builder;
+  const { product, model, selection } = b;
+  const currency = priceOf(product)?.currency || 'USD';
+  const step = b.steps[b.step];
+  const { baseCost, absolute, sizeOption } = builderPricing(b);
+  const unit = total(model, selection);
+
+  function choose(o, v, multiple) {
+    const chosen = selection.get(o.id);
+    if (!multiple) {
+      chosen.clear();
+      chosen.set(v.id, v.quantity);
+    } else if (chosen.has(v.id)) {
+      chosen.delete(v.id);
+    } else {
+      if (!o.multi) chosen.clear();
+      chosen.set(v.id, v.quantity);
+    }
+    b.bump = true;
+    render();
+    b.bump = false;
+    // single choice: go on by itself, like a real kiosk
+    if (!multiple && b.step < b.steps.length - 1) {
+      setTimeout(() => {
+        if (state.builder === b && b.steps[b.step] === step) {
+          b.step += 1;
+          render();
+          scrollTop();
+        }
+      }, 350);
+    }
+  }
+
+  function choiceTile(o, v, multiple, sizeIndex, sizeCount) {
+    const checked = selection.get(o.id).has(v.id);
+    let price = v.price > 0 ? `+${money(v.price, currency)}` : 'Incluido';
+    if (absolute(o)) price = money(v.price + (o === sizeOption ? baseCost : 0), currency);
+    const sizeDot = o === sizeOption
+      ? h('span', { class: 'choice-tile__size', style: `--s:${0.55 + (0.45 * (sizeIndex + 1)) / sizeCount}` }) : null;
+    return h('button', {
+      class: `choice-tile ${checked ? 'is-checked' : ''} ${v.inStock ? '' : 'is-out'} ${multiple ? 'choice-tile--multi' : ''}`,
+      disabled: !v.inStock,
+      'aria-pressed': checked ? 'true' : 'false',
+      onclick: () => choose(o, v, multiple),
     },
-    disabled: state.busy,
-  }, state.busy ? 'Enviando…' : `Confirmar pedido · ${money(cartTotal()?.value, cartTotal()?.currency)}`);
-  return h('main', { class: 'checkout' },
-    header(),
-    h('section', { class: 'panel' },
-      h('h1', { class: 'panel__title' }, 'Casi listo'),
-      h('p', { class: 'panel__text' }, `Retiras en ${state.store?.name || 'esta pizzería'} y pagas en caja.`),
-      h('label', { class: 'field' }, h('span', {}, 'Nombre'), name),
-      h('label', { class: 'field' }, h('span', {}, 'Teléfono (opcional)'), phone),
-      state.error ? h('p', { class: 'panel__error' }, state.error) : null,
-      submit,
-      h('button', { class: 'btn btn--ghost btn--wide', onclick: () => go('menu') }, 'Volver al menú')));
+    sizeDot,
+    h('span', { class: 'choice-tile__label' }, v.title),
+    h('span', { class: 'choice-tile__price' }, v.inStock ? price : 'Agotado'),
+    h('span', { class: 'choice-tile__check' }, icon('check')));
+  }
+
+  const missing = missingRequired(model, selection);
+  let body;
+  if (step.kind === 'summary') {
+    const lines = model.filter((o) => !o.hidden).map((o) => ({ title: o.group === o.title ? o.title : o.group, values: chosenText(b, o) }))
+      .filter((l) => l.values.length)
+      .reduce((acc, l) => {
+        const last = acc.find((x) => x.title === l.title);
+        if (last) last.values.push(...l.values);
+        else acc.push(l);
+        return acc;
+      }, []);
+    body = h('div', { class: 'summary' },
+      h('ul', { class: 'summary__list' }, lines.map((l) => h('li', {},
+        h('span', {}, l.title),
+        h('strong', {}, l.values.join(', '))))),
+      h('div', { class: 'summary__qty' },
+        h('span', {}, '¿Cuántas?'),
+        h('div', { class: 'stepper stepper--xl' },
+          h('button', { class: 'stepper__btn', 'aria-label': 'Quitar una', disabled: b.quantity <= 1, onclick: () => { b.quantity -= 1; render(); } }, '−'),
+          h('span', { class: 'stepper__value' }, b.quantity),
+          h('button', { class: 'stepper__btn', 'aria-label': 'Agregar una', onclick: () => { b.quantity += 1; render(); } }, '+'))));
+  } else {
+    body = h('div', { class: 'choices' }, step.groups.map((g) => h('section', { class: 'choices__group' },
+      step.kind === 'multi' ? h('h3', { class: 'choices__title' }, g.name) : null,
+      h('div', { class: `choices__grid ${step.kind === 'multi' ? 'choices__grid--3' : ''}` },
+        g.options.flatMap((o) => o.values.map((v, i) => choiceTile(o, v, step.kind === 'multi' || o.multi || !o.required, i, o.values.length)))))));
+  }
+
+  const out = soldOut(product, model) || product.inStock === false;
+  const isLast = b.step === b.steps.length - 1;
+  const stepMissing = step.kind === 'single' && step.groups.some((g) => g.options.some((o) => !selection.get(o.id).size));
+
+  async function addPizza() {
+    state.busy = true;
+    render();
+    try {
+      const id = await ensureCart();
+      state.cart = await addToCart(id, { sku: product.sku, quantity: b.quantity, selected_options: cartOptionUids(selection) });
+      state.busy = false;
+      state.builder = null;
+      go('menu');
+      toast(`${product.name} agregada`);
+      offerDrink();
+    } catch (e) {
+      state.busy = false;
+      state.error = e.message;
+      render();
+    }
+  }
+
+  return h('main', { class: 'builder' },
+    h('header', { class: 'builder__head' },
+      h('button', { class: 'iconbtn', 'aria-label': 'Volver al menú', onclick: () => { state.builder = null; go('menu'); } }, icon('close')),
+      h('div', { class: `builder__pizza ${b.bump ? 'is-bump' : ''}` }, imageOf(product) ? h('img', { src: imageOf(product), alt: '' }) : null),
+      h('div', { class: 'builder__info' },
+        h('h1', { class: 'builder__name' }, product.name),
+        h('p', { class: 'builder__price' }, missing
+          ? `Desde ${money(priceOf(product)?.value || 0, currency)}` : money(unit * b.quantity, currency)))),
+    h('ol', { class: 'progress' }, b.steps.map((s, i) => h('li', {
+      class: `progress__step ${i === b.step ? 'is-current' : ''} ${i < b.step ? 'is-done' : ''}`,
+    }, h('button', {
+      disabled: i > b.step && b.steps.slice(0, i).some((x) => x.kind === 'single' && x.groups.some((g) => g.options.some((o) => !selection.get(o.id).size))),
+      onclick: () => { b.step = i; render(); scrollTop(); },
+    }, h('span', { class: 'progress__num' }, i < b.step ? icon('check') : i + 1), h('span', {}, s.title))))),
+    h('h2', { class: 'screen-title screen-title--left' }, {
+      single: `Elige ${step.title.toLowerCase()}`,
+      multi: 'Agrega ingredientes',
+      summary: 'Revisa tu pizza',
+    }[step.kind]),
+    step.kind === 'multi' ? h('p', { class: 'screen-sub' }, 'Opcional. Toca para agregar o quitar.') : null,
+    body,
+    state.error ? h('p', { class: 'error' }, state.error) : null,
+    h('footer', { class: 'builder__foot' },
+      reachButton(),
+      h('button', {
+        class: 'btn btn--outline btn--xl',
+        onclick: () => {
+          if (b.step === 0) { state.builder = null; go('menu'); } else { b.step -= 1; render(); scrollTop(); }
+        },
+      }, b.step === 0 ? 'Menú' : 'Atrás'),
+      isLast
+        ? h('button', { class: 'btn btn--primary btn--xl btn--grow', disabled: out || !!missing || state.busy, onclick: addPizza },
+          h('span', {}, out ? 'Agotada' : (state.busy ? 'Agregando…' : 'Agregar al pedido')),
+          !out ? h('span', {}, money(unit * b.quantity, currency)) : null)
+        : h('button', {
+          class: 'btn btn--primary btn--xl btn--grow',
+          disabled: stepMissing,
+          onclick: () => { b.step += 1; render(); scrollTop(); },
+        }, h('span', {}, stepMissing ? `Elige ${step.title.toLowerCase()}` : (step.kind === 'multi' ? 'Continuar' : 'Siguiente')))));
 }
 
-function done() {
-  return h('main', { class: 'done', onclick: reset },
-    h('img', { class: 'done__logo', src: '/papa-puntos.svg', alt: '' }),
-    h('p', { class: 'done__label' }, 'Tu número de pedido'),
-    h('p', { class: 'done__number' }, state.orderNumber),
-    h('p', { class: 'done__text' }, `¡Gracias${state.customer.name ? `, ${state.customer.name.split(' ')[0]}` : ''}! Te llamaremos cuando esté listo. Paga en caja al retirar.`),
-    h('button', { class: 'btn btn--primary btn--huge' }, 'Nuevo pedido'));
+/* ---------- upsell after a pizza ---------- */
+
+async function offerDrink() {
+  try { await loadCategory('bebidas'); } catch (e) { return; }
+  const hasDrink = cartItems().some((i) => (state.products.bebidas ?? []).some((p) => p.sku === i.product.sku));
+  const drinks = (state.products.bebidas ?? []).filter((p) => p.inStock !== false).slice(0, 6);
+  if (hasDrink || !drinks.length || state.screen !== 'menu') return;
+  openOverlay(h('div', { class: 'upsell' },
+    h('h2', { class: 'overlay__title' }, '¿La acompañas con una bebida?'),
+    h('div', { class: 'upsell__grid' }, drinks.map((p) => {
+      const img = imageOf(p) ? h('img', { src: imageOf(p), alt: '' }) : h('span', { class: 'upsell__noimg' });
+      return h('button', {
+        class: 'upsell__item',
+        onclick: async () => {
+          closeOverlay();
+          await quickAdd(p, null);
+        },
+      }, img, h('span', { class: 'upsell__name' }, p.name), h('strong', {}, priceOf(p) ? `+${money(priceOf(p).value, priceOf(p).currency)}` : ''));
+    })),
+    h('button', { class: 'btn btn--outline btn--xl btn--wide', onclick: closeOverlay }, 'No, gracias')), 'overlay--sheet');
 }
+
+/* ---------- review ---------- */
+
+function review() {
+  const items = cartItems();
+  return h('main', { class: 'review' },
+    topbar(h('button', { class: 'btn btn--ghost btn--sm', onclick: () => go('menu') }, 'Menú')),
+    h('h1', { class: 'screen-title screen-title--left' }, 'Revisa tu pedido'),
+    h('p', { class: 'screen-sub' }, `${MODES[state.mode]?.label || 'Para llevar'} · retiro en mesón`),
+    items.length ? h('ul', { class: 'lines' }, items.map((item) => h('li', { class: 'line' },
+      state.images[item.product.sku] ? h('img', { class: 'line__img', src: state.images[item.product.sku], alt: '' }) : h('span', { class: 'line__img' }),
+      h('div', { class: 'line__info' },
+        h('strong', { class: 'line__name' }, item.product.name),
+        h('ul', { class: 'line__options' }, (item.bundle_options ?? [])
+          .filter((o) => !/^base\b/i.test(o.label))
+          .map((o) => h('li', {}, `${o.label}: ${o.values.map((v) => (v.quantity > 1 ? `${v.label} x${v.quantity}` : v.label)).join(', ')}`))),
+        h('div', { class: 'line__row' },
+          h('div', { class: 'stepper stepper--xl' },
+            h('button', { class: 'stepper__btn', 'aria-label': item.quantity > 1 ? 'Quitar uno' : 'Eliminar', onclick: () => changeQty(item, item.quantity - 1) }, item.quantity > 1 ? '−' : icon('close')),
+            h('span', { class: 'stepper__value' }, item.quantity),
+            h('button', { class: 'stepper__btn', 'aria-label': 'Agregar uno', onclick: () => changeQty(item, item.quantity + 1) }, '+')),
+          h('strong', { class: 'line__price' }, money(item.prices.row_total.value, item.prices.row_total.currency)))))))
+      : h('p', { class: 'empty' }, 'Tu pedido está vacío.'),
+    state.error ? h('p', { class: 'error' }, state.error) : null,
+    h('footer', { class: 'stickyfoot' },
+      h('div', { class: 'stickyfoot__total' }, h('span', {}, 'Total'), h('strong', {}, totalText())),
+      h('div', { class: 'stickyfoot__actions' },
+        reachButton(),
+        h('button', { class: 'btn btn--outline btn--xl', onclick: () => go('menu') }, 'Seguir pidiendo'),
+        h('button', { class: 'btn btn--primary btn--xl btn--grow', disabled: !items.length, onclick: () => go('name') }, h('span', {}, 'Continuar')))));
+}
+
+/* ---------- name with an on-screen keyboard ---------- */
+
+const KEYS = ['QWERTYUIOP', 'ASDFGHJKLÑ', 'ZXCVBNM'];
+function nameScreen() {
+  const display = h('div', { class: `namebox ${state.name ? '' : 'is-empty'}` }, state.name || 'Tu nombre', h('span', { class: 'namebox__caret' }));
+  const type = (k) => {
+    if (k === 'del') state.name = state.name.slice(0, -1);
+    else if (state.name.length < 18) state.name += state.name && !state.name.endsWith(' ') ? k.toLowerCase() : k;
+    render();
+  };
+  return h('main', { class: 'name' },
+    topbar(h('button', { class: 'btn btn--ghost btn--sm', onclick: () => go('review') }, 'Atrás')),
+    h('h1', { class: 'screen-title' }, '¿A nombre de quién?'),
+    h('p', { class: 'screen-sub screen-sub--center' }, 'Te llamaremos por tu nombre cuando tu pedido esté listo.'),
+    display,
+    h('div', { class: 'keyboard' },
+      KEYS.map((row) => h('div', { class: 'keyboard__row' }, [...row].map((k) => h('button', { class: 'key', onclick: () => type(k) }, k)))),
+      h('div', { class: 'keyboard__row' },
+        h('button', { class: 'key key--wide', onclick: () => type(' ') }, 'Espacio'),
+        h('button', { class: 'key key--del', 'aria-label': 'Borrar', onclick: () => type('del') }, icon('back')))),
+    h('footer', { class: 'stickyfoot' },
+      h('div', { class: 'stickyfoot__actions' },
+        reachButton(),
+        h('button', { class: 'btn btn--outline btn--xl', onclick: () => { state.name = ''; go('pay'); } }, 'Omitir'),
+        h('button', { class: 'btn btn--primary btn--xl btn--grow', disabled: !state.name.trim(), onclick: () => go('pay') }, h('span', {}, 'Continuar')))));
+}
+
+/* ---------- payment: card on the kiosk terminal (demo) or at the counter ---------- */
+
+async function placeOrder(payment) {
+  state.payment = payment;
+  state.busy = true;
+  state.error = '';
+  const items = cartItems().map((i) => ({ name: i.product.name, qty: i.quantity, total: i.prices.row_total }));
+  const totalNow = cartTotal();
+  try {
+    const number = await placePickupOrder(state.cartId, {
+      name: state.name.trim() || 'Cliente Totem',
+      store: state.store || { id: STORE_ID },
+      payment: payment === 'card' ? 'checkmo' : 'cashondelivery',
+      mode: MODES[state.mode]?.label,
+    });
+    state.orderNumber = number;
+    state.ticket = { items, total: totalNow, payment, mode: state.mode, name: state.name.trim(), at: new Date() };
+    state.busy = false;
+    closeOverlay();
+    go('done');
+  } catch (e) {
+    state.busy = false;
+    closeOverlay();
+    state.error = `No pudimos registrar tu pedido (${e.message}). Pide ayuda en el mesón.`;
+    render();
+  }
+}
+
+function cardTerminal() {
+  const status = h('p', { class: 'terminal__status' }, 'Acerca, inserta o desliza tu tarjeta');
+  const box = h('div', { class: 'terminal' },
+    h('div', { class: 'terminal__reader' }, icon('wave', 'terminal__wave'), icon('card', 'terminal__card')),
+    h('p', { class: 'terminal__amount' }, totalText()),
+    status,
+    h('p', { class: 'terminal__hint' }, 'Demo: el pago se aprueba solo'),
+    h('button', { class: 'btn btn--outline btn--xl terminal__cancel', onclick: () => { clearTimeout(box.timer); closeOverlay(); } }, 'Cancelar'));
+  openOverlay(box, 'overlay--center');
+  box.timer = setTimeout(() => {
+    box.classList.add('is-approved');
+    status.textContent = 'Pago aprobado';
+    box.querySelector('.terminal__hint').textContent = 'Enviando tu pedido a la cocina…';
+    setTimeout(() => placeOrder('card'), 900);
+  }, 2600);
+}
+
+function pay() {
+  return h('main', { class: 'pay' },
+    topbar(h('button', { class: 'btn btn--ghost btn--sm', disabled: state.busy, onclick: () => go('name') }, 'Atrás')),
+    h('h1', { class: 'screen-title' }, '¿Cómo quieres pagar?'),
+    h('p', { class: 'pay__total' }, h('span', {}, 'Total a pagar'), h('strong', {}, totalText())),
+    h('div', { class: 'mode__options' },
+      h('button', { class: 'bigtile', disabled: state.busy, onclick: cardTerminal },
+        icon('card', 'bigtile__icon'), h('span', { class: 'bigtile__label' }, 'Tarjeta aquí'), h('span', { class: 'bigtile__sub' }, 'Débito o crédito')),
+      h('button', { class: 'bigtile', disabled: state.busy, onclick: () => placeOrder('counter') },
+        icon('cash', 'bigtile__icon'), h('span', { class: 'bigtile__label' }, 'En el mesón'), h('span', { class: 'bigtile__sub' }, 'Efectivo o tarjeta al retirar'))),
+    state.busy ? h('p', { class: 'loading loading--center' }, 'Enviando tu pedido a la cocina…') : null,
+    state.error ? h('p', { class: 'error error--center' }, state.error) : null,
+    reachButton());
+}
+
+/* ---------- ticket ---------- */
+
+let doneTimer;
+function done() {
+  const t = state.ticket || { items: [], payment: 'counter' };
+  let left = 30;
+  const counter = h('span', {}, left);
+  clearInterval(doneTimer);
+  doneTimer = setInterval(() => {
+    left -= 1;
+    counter.textContent = left;
+    if (left <= 0 || state.screen !== 'done') {
+      clearInterval(doneTimer);
+      if (state.screen === 'done') reset();
+    }
+  }, 1000);
+  return h('main', { class: 'done' },
+    h('div', { class: 'ticket' },
+      h('img', { class: 'ticket__logo', src: '/logo.svg', alt: "Papa John's" }),
+      h('p', { class: 'ticket__label' }, 'Tu número'),
+      h('p', { class: 'ticket__number' }, String(state.orderNumber).slice(-3)),
+      h('p', { class: 'ticket__ref' }, `Pedido N° ${state.orderNumber}`),
+      h('p', { class: 'ticket__meta' }, [t.name, MODES[t.mode]?.label, state.store?.name].filter(Boolean).join(' · ')),
+      h('ul', { class: 'ticket__items' }, t.items.map((i) => h('li', {}, h('span', {}, `${i.qty} × ${i.name}`), h('span', {}, money(i.total.value, i.total.currency))))),
+      h('p', { class: 'ticket__total' }, h('span', {}, 'Total'), h('strong', {}, t.total ? money(t.total.value, t.total.currency) : '')),
+      h('p', { class: `ticket__pay ${t.payment === 'card' ? 'is-paid' : ''}` }, t.payment === 'card' ? 'Pagado con tarjeta' : 'Paga en el mesón al retirar')),
+    h('p', { class: 'done__text' }, `¡Gracias${t.name ? `, ${t.name.split(' ')[0]}` : ''}! Retira tu pedido cuando veas tu número en la pantalla.`),
+    h('button', { class: 'btn btn--lime btn--xl', onclick: reset }, 'Nuevo pedido'),
+    h('p', { class: 'done__count' }, 'Volvemos al inicio en ', counter, ' s'));
+}
+
+/* ---------- render ---------- */
+
+const SCREENS = {
+  attract, mode: modeScreen, menu, builder, review, name: nameScreen, pay, done,
+};
 
 function render() {
-  const screens = {
-    welcome, menu, checkout, done,
-  };
-  app.replaceChildren(screens[state.screen]());
+  app.replaceChildren(SCREENS[state.screen]());
+  app.dataset.screen = state.screen;
   armIdle();
+  simUpdate(state);
 }
 
 /* ---------- start ---------- */
 
+initSimulator({
+  restart: reset,
+  idle: showIdle,
+  reach: () => setReach(!state.reach),
+});
 render();
 kioskStore(STORE_ID).then((store) => { state.store = store; render(); }).catch(() => {});
 loadCategory(state.category).then(render).catch((e) => { state.error = e.message; render(); });
+loadCategory('bebidas').catch(() => {});
