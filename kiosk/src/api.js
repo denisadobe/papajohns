@@ -109,7 +109,12 @@ export async function crossSells(sku) {
 
 const CART_FIELDS = `
   id total_quantity
-  prices { grand_total { value currency } subtotal_excluding_tax { value currency } }
+  applied_coupons { code }
+  prices {
+    grand_total { value currency }
+    subtotal_excluding_tax { value currency }
+    discounts { label amount { value currency } }
+  }
   itemsV2 {
     items {
       uid quantity
@@ -155,6 +160,28 @@ export async function updateQuantity(cartId, uid, quantity) {
     }
   }`, { id: cartId, uid, q: quantity });
   return data.updateCartItems.cart;
+}
+
+/** Discount coupon (Commerce Cart Price Rules), e.g. BIENVENIDA10. Messages in Spanish. */
+export async function applyCoupon(cartId, code) {
+  try {
+    const data = await gql(`mutation($id: String!, $code: String!) {
+      applyCouponToCart(input: { cart_id: $id, coupon_code: $code }) { cart { ${CART_FIELDS} } }
+    }`, { id: cartId, code });
+    return data.applyCouponToCart.cart;
+  } catch (e) {
+    const msg = String(e.message || '');
+    if (/already applied/i.test(msg)) throw new Error('Ya tienes un cupón aplicado. Quítalo para usar otro.');
+    if (/isn't valid|not valid|invalid|doesn't exist|does not exist/i.test(msg)) throw new Error('Este cupón no es válido o ya fue usado.');
+    throw new Error('No pudimos aplicar el cupón. Pide ayuda en el mesón.');
+  }
+}
+
+export async function removeCoupon(cartId) {
+  const data = await gql(`mutation($id: String!) {
+    removeCouponFromCart(input: { cart_id: $id }) { cart { ${CART_FIELDS} } }
+  }`, { id: cartId });
+  return data.removeCouponFromCart.cart;
 }
 
 /**

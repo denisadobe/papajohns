@@ -10,6 +10,7 @@
 import './style.css';
 import {
   categoryProducts, createCart, addToCart, updateQuantity, placePickupOrder, kioskStore, crossSells,
+  applyCoupon, removeCoupon,
 } from './api.js';
 import {
   money, imageOf, priceOf, badgeOf, isBundle, toModel, initialSelection, total, missingRequired,
@@ -36,21 +37,24 @@ const scroller = document.querySelector('#scroller');
 /* ---------- totem frame (landscape screens) ---------- */
 
 const SCREEN_W = 1080;
-const SCREEN_H = 1920;
-const BEZEL = 28;
+// physical totem, unscaled: shell (1080 screen + 28 px bezel) with the logo band and the card
+// reader / printer, then the pedestal (see .totem in style.css)
+const TOTEM_W = 1136;
+const TOTEM_H = 28 + 110 + 20 + 1920 + 20 + 120 + 28 + 150 + 36;
 const frameParam = new URLSearchParams(window.location.search).get('frame');
 const isFramed = () => document.documentElement.classList.contains('is-framed');
 function fitFrame() {
   const framed = frameParam === '1' || (frameParam !== '0' && window.innerWidth > window.innerHeight * 0.8);
   document.documentElement.classList.toggle('is-framed', framed);
   if (!framed) return;
-  const caption = 48;
-  const scale = Math.max(0.2, Math.min(
-    (window.innerHeight - 32 - caption) / (SCREEN_H + BEZEL * 2),
-    (window.innerWidth - 32) / (SCREEN_W + BEZEL * 2),
-  ));
-  document.documentElement.style.setProperty('--frame-scale', String(scale));
-  document.documentElement.style.setProperty('--device-w', `${Math.round((SCREEN_W + BEZEL * 2) * scale)}px`);
+  const withInfo = window.innerWidth >= 1100;
+  const infoW = withInfo ? Math.min(440, window.innerWidth * 0.34) : 0;
+  const availW = window.innerWidth - infoW - (withInfo ? 72 + 96 : 32);
+  const scale = Math.max(0.2, Math.min((window.innerHeight - 56) / TOTEM_H, availW / TOTEM_W));
+  const root = document.documentElement.style;
+  root.setProperty('--frame-scale', String(scale));
+  root.setProperty('--totem-w', `${Math.round(TOTEM_W * scale)}px`);
+  root.setProperty('--totem-h', `${Math.round(TOTEM_H * scale)}px`);
 }
 fitFrame();
 window.addEventListener('resize', fitFrame);
@@ -633,6 +637,85 @@ async function offerDrink(sku, chosen = []) {
     h('button', { class: 'btn btn--outline btn--xl btn--wide', onclick: closeOverlay }, 'No, gracias')), 'overlay--sheet');
 }
 
+/* ---------- discount coupon (Commerce Cart Price Rules, e.g. BIENVENIDA10) ---------- */
+
+const discounts = () => state.cart?.prices?.discounts ?? [];
+const appliedCoupon = () => state.cart?.applied_coupons?.[0]?.code || '';
+const discountLabel = (d) => (d.label && d.label === appliedCoupon() ? `Cupón ${d.label}` : d.label || 'Descuento');
+
+function totalsBlock() {
+  const sub = state.cart?.prices?.subtotal_excluding_tax;
+  return h('div', { class: 'totals' },
+    discounts().length && sub ? h('p', { class: 'totals__row' }, h('span', {}, 'Subtotal'), h('span', {}, money(sub.value, sub.currency))) : null,
+    discounts().map((d) => h('p', { class: 'totals__row totals__row--discount' }, h('span', {}, discountLabel(d)), h('span', {}, `−${money(d.amount.value, d.amount.currency)}`))),
+    h('p', { class: 'totals__row totals__row--total' }, h('span', {}, 'Total'), h('strong', {}, totalText())));
+}
+
+function couponRow() {
+  const code = appliedCoupon();
+  if (code) {
+    return h('div', { class: 'coupon is-applied' },
+      icon('check', 'coupon__icon'),
+      h('span', { class: 'coupon__text' }, h('strong', {}, code), ' aplicado'),
+      h('button', {
+        class: 'btn btn--ghost btn--sm',
+        disabled: state.busy,
+        onclick: async () => {
+          state.busy = true;
+          try { state.cart = await removeCoupon(state.cartId); } catch (e) { state.error = e.message; }
+          state.busy = false;
+          render();
+        },
+      }, 'Quitar'));
+  }
+  return h('button', { class: 'coupon', onclick: openCoupon },
+    h('span', { class: 'coupon__tag' }, '%'),
+    h('span', { class: 'coupon__text' }, '¿Tienes un cupón de descuento?'),
+    h('span', { class: 'coupon__cta' }, 'Ingresar'));
+}
+
+function openCoupon() {
+  let code = '';
+  const box = h('div', { class: 'namebox namebox--code is-empty' }, 'CÓDIGO', h('span', { class: 'namebox__caret' }));
+  const error = h('p', { class: 'coupon__error', hidden: true });
+  const apply = h('button', { class: 'btn btn--primary btn--xl btn--grow', disabled: true }, h('span', {}, 'Aplicar'));
+  const show = () => {
+    box.firstChild.textContent = code || 'CÓDIGO';
+    box.classList.toggle('is-empty', !code);
+    apply.disabled = !code;
+    error.hidden = true;
+  };
+  const type = (k) => {
+    if (k === 'del') code = code.slice(0, -1);
+    else if (code.length < 24) code += k;
+    show();
+  };
+  apply.addEventListener('click', async () => {
+    apply.disabled = true;
+    apply.firstChild.textContent = 'Aplicando…';
+    try {
+      state.cart = await applyCoupon(await ensureCart(), code);
+      closeOverlay();
+      toast(`Cupón ${code} aplicado`);
+      render();
+    } catch (e) {
+      error.textContent = e.message;
+      error.hidden = false;
+      apply.firstChild.textContent = 'Aplicar';
+      apply.disabled = false;
+    }
+  });
+  openOverlay(h('div', { class: 'couponpad' },
+    h('h2', { class: 'overlay__title' }, 'Ingresa tu cupón'),
+    h('p', { class: 'overlay__text' }, 'El descuento se aplica al total de tu pedido.'),
+    box,
+    error,
+    keyboard(['1234567890', 'QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'], type, { space: false }),
+    h('div', { class: 'stickyfoot__actions couponpad__actions' },
+      h('button', { class: 'btn btn--outline btn--xl', onclick: closeOverlay }, 'Cancelar'),
+      apply)), 'overlay--sheet');
+}
+
 /* ---------- review ---------- */
 
 function review() {
@@ -655,9 +738,10 @@ function review() {
             h('button', { class: 'stepper__btn', 'aria-label': 'Agregar uno', onclick: () => changeQty(item, item.quantity + 1) }, '+')),
           h('strong', { class: 'line__price' }, money(item.prices.row_total.value, item.prices.row_total.currency)))))))
       : h('p', { class: 'empty' }, 'Tu pedido está vacío.'),
+    items.length ? couponRow() : null,
     state.error ? h('p', { class: 'error' }, state.error) : null,
     h('footer', { class: 'stickyfoot' },
-      h('div', { class: 'stickyfoot__total' }, h('span', {}, 'Total'), h('strong', {}, totalText())),
+      totalsBlock(),
       h('div', { class: 'stickyfoot__actions' },
         reachButton(),
         h('button', { class: 'btn btn--outline btn--xl', onclick: () => go('menu') }, 'Seguir pidiendo'),
@@ -667,6 +751,16 @@ function review() {
 /* ---------- name with an on-screen keyboard ---------- */
 
 const KEYS = ['QWERTYUIOP', 'ASDFGHJKLÑ', 'ZXCVBNM'];
+
+/** On-screen keyboard: rows of keys, plus space (optional) and delete. */
+function keyboard(rows, onKey, { space = true } = {}) {
+  return h('div', { class: 'keyboard' },
+    rows.map((row) => h('div', { class: 'keyboard__row' }, [...row].map((k) => h('button', { class: 'key', onclick: () => onKey(k) }, k)))),
+    h('div', { class: 'keyboard__row' },
+      space ? h('button', { class: 'key key--wide', onclick: () => onKey(' ') }, 'Espacio') : null,
+      h('button', { class: 'key key--del', 'aria-label': 'Borrar', onclick: () => onKey('del') }, icon('back'))));
+}
+
 function nameScreen() {
   const display = h('div', { class: `namebox ${state.name ? '' : 'is-empty'}` }, state.name || 'Tu nombre', h('span', { class: 'namebox__caret' }));
   const type = (k) => {
@@ -679,11 +773,7 @@ function nameScreen() {
     h('h1', { class: 'screen-title' }, '¿A nombre de quién?'),
     h('p', { class: 'screen-sub screen-sub--center' }, 'Te llamaremos por tu nombre cuando tu pedido esté listo.'),
     display,
-    h('div', { class: 'keyboard' },
-      KEYS.map((row) => h('div', { class: 'keyboard__row' }, [...row].map((k) => h('button', { class: 'key', onclick: () => type(k) }, k)))),
-      h('div', { class: 'keyboard__row' },
-        h('button', { class: 'key key--wide', onclick: () => type(' ') }, 'Espacio'),
-        h('button', { class: 'key key--del', 'aria-label': 'Borrar', onclick: () => type('del') }, icon('back')))),
+    keyboard(KEYS, type),
     h('footer', { class: 'stickyfoot' },
       h('div', { class: 'stickyfoot__actions' },
         reachButton(),
@@ -707,7 +797,9 @@ async function placeOrder(payment) {
       mode: MODES[state.mode]?.label,
     });
     state.orderNumber = number;
-    state.ticket = { items, total: totalNow, payment, mode: state.mode, name: state.name.trim(), at: new Date() };
+    state.ticket = {
+      items, total: totalNow, discounts: discounts(), payment, mode: state.mode, name: state.name.trim(), at: new Date(),
+    };
     state.busy = false;
     closeOverlay();
     go('done');
@@ -740,7 +832,8 @@ function pay() {
   return h('main', { class: 'pay' },
     topbar(h('button', { class: 'btn btn--ghost btn--sm', disabled: state.busy, onclick: () => go('name') }, 'Atrás')),
     h('h1', { class: 'screen-title' }, '¿Cómo quieres pagar?'),
-    h('p', { class: 'pay__total' }, h('span', {}, 'Total a pagar'), h('strong', {}, totalText())),
+    h('p', { class: 'pay__total' }, h('span', {}, 'Total a pagar'), h('strong', {}, totalText()),
+      discounts().length ? h('span', { class: 'pay__saving' }, `Incluye ${discounts().map((d) => `${discountLabel(d)} −${money(d.amount.value, d.amount.currency)}`).join(' · ')}`) : null),
     h('div', { class: 'mode__options' },
       h('button', { class: 'bigtile', disabled: state.busy, onclick: cardTerminal },
         icon('card', 'bigtile__icon'), h('span', { class: 'bigtile__label' }, 'Tarjeta aquí'), h('span', { class: 'bigtile__sub' }, 'Débito o crédito')),
@@ -775,6 +868,7 @@ function done() {
       h('p', { class: 'ticket__ref' }, `Pedido N° ${state.orderNumber}`),
       h('p', { class: 'ticket__meta' }, [t.name, MODES[t.mode]?.label, state.store?.name].filter(Boolean).join(' · ')),
       h('ul', { class: 'ticket__items' }, t.items.map((i) => h('li', {}, h('span', {}, `${i.qty} × ${i.name}`), h('span', {}, money(i.total.value, i.total.currency))))),
+      (t.discounts ?? []).map((d) => h('p', { class: 'ticket__discount' }, h('span', {}, discountLabel(d)), h('span', {}, `−${money(d.amount.value, d.amount.currency)}`))),
       h('p', { class: 'ticket__total' }, h('span', {}, 'Total'), h('strong', {}, t.total ? money(t.total.value, t.total.currency) : '')),
       h('p', { class: `ticket__pay ${t.payment === 'card' ? 'is-paid' : ''}` }, t.payment === 'card' ? 'Pagado con tarjeta' : 'Paga en el mesón al retirar')),
     h('p', { class: 'done__text' }, `¡Gracias${t.name ? `, ${t.name.split(' ')[0]}` : ''}! Retira tu pedido cuando veas tu número en la pantalla.`),

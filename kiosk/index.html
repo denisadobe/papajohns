@@ -6,18 +6,29 @@
     <title>Papa John's · Autoservicio</title>
   </head>
   <body>
-    <!-- On a landscape screen (desktop demo) the kiosk is shown inside a portrait totem frame,
-         with the simulator panels on both sides -->
-    <aside class="sim sim--info" aria-label="Sobre esta demo"></aside>
-    <div class="device">
-      <div class="device__screen" id="screen">
-        <div class="device__scroll" id="scroller">
-          <div id="app"></div>
+    <!-- On a landscape screen (desktop demo) the kiosk is shown as a physical totem in a showroom,
+         next to a panel about the demo. On a portrait screen (the real totem) only the app shows. -->
+    <div class="showroom">
+      <aside class="sim sim--info" aria-label="Sobre esta demo"></aside>
+      <div class="totem">
+        <div class="totem__body">
+          <div class="device">
+            <div class="device__cap" aria-hidden="true"><img src="/logo.svg" alt=""></div>
+            <div class="device__screen" id="screen">
+              <div class="device__scroll" id="scroller">
+                <div id="app"></div>
+              </div>
+            </div>
+            <div class="device__chin" aria-hidden="true">
+              <span class="device__reader"><span></span>Tarjeta</span>
+              <span class="device__printer"><span></span>Ticket</span>
+            </div>
+          </div>
+          <div class="totem__neck" aria-hidden="true"></div>
+          <div class="totem__base" aria-hidden="true"></div>
         </div>
       </div>
-      <p class="device__caption">Totem de autoservicio · 1080 × 1920</p>
     </div>
-    <aside class="sim sim--live" aria-label="Actividad en vivo"></aside>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>
