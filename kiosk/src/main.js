@@ -17,6 +17,7 @@ import {
   soldOut, cartOptionUids, groups,
 } from './bundle.js';
 import { initSimulator, simUpdate } from './simulator.js';
+import { LAYOUTS, currentLayout } from './layouts.js';
 
 const STORE_ID = import.meta.env.VITE_KIOSK_STORE_ID || 'providencia';
 const CATEGORIES = [
@@ -37,24 +38,31 @@ const scroller = document.querySelector('#scroller');
 /* ---------- totem frame (landscape screens) ---------- */
 
 const SCREEN_W = 1080;
-// physical totem, unscaled: shell (1080 screen + 28 px bezel) with the logo band and the card
-// reader / printer, then the pedestal (see .totem in style.css)
+// physical totem, unscaled: shell (1080 screen + 28 px bezel), optionally with the logo band and
+// the card reader / printer, and the pedestal (see .totem in style.css; layouts in layouts.js)
 const TOTEM_W = 1136;
-const TOTEM_H = 28 + 110 + 20 + 1920 + 20 + 120 + 28 + 150 + 36;
+const SHELL_H = 28 + 1920 + 28;
+const CAP_H = 110 + 20 + 20 + 120;
+const PEDESTAL_H = 150 + 36;
 const frameParam = new URLSearchParams(window.location.search).get('frame');
 const isFramed = () => document.documentElement.classList.contains('is-framed');
 function fitFrame() {
   const framed = frameParam === '1' || (frameParam !== '0' && window.innerWidth > window.innerHeight * 0.8);
   document.documentElement.classList.toggle('is-framed', framed);
   if (!framed) return;
-  const withInfo = window.innerWidth >= 1100;
-  const infoW = withInfo ? Math.min(440, window.innerWidth * 0.34) : 0;
-  const availW = window.innerWidth - infoW - (withInfo ? 72 + 96 : 32);
-  const scale = Math.max(0.2, Math.min((window.innerHeight - 56) / TOTEM_H, availW / TOTEM_W));
+  const layout = LAYOUTS[document.documentElement.dataset.layout] || LAYOUTS[currentLayout()];
+  const totemH = SHELL_H + (layout.cap ? CAP_H : 0) + (layout.pedestal ? PEDESTAL_H : 0);
+  const withSides = window.innerWidth >= 1100;
+  const sides = withSides
+    ? [layout.left, layout.right].filter(Boolean).reduce((sum, w) => sum + Math.min(w, window.innerWidth * 0.3) + 64, 0) + 80
+    : 32;
+  const scale = Math.max(0.2, Math.min((window.innerHeight - 56) / totemH, (window.innerWidth - sides) / TOTEM_W));
   const root = document.documentElement.style;
   root.setProperty('--frame-scale', String(scale));
   root.setProperty('--totem-w', `${Math.round(TOTEM_W * scale)}px`);
-  root.setProperty('--totem-h', `${Math.round(TOTEM_H * scale)}px`);
+  root.setProperty('--totem-h', `${Math.round(totemH * scale)}px`);
+  root.setProperty('--side-left', `${layout.left}px`);
+  root.setProperty('--side-right', `${layout.right}px`);
 }
 fitFrame();
 window.addEventListener('resize', fitFrame);
@@ -676,12 +684,22 @@ function couponRow() {
 
 function openCoupon() {
   let code = '';
-  const box = h('div', { class: 'namebox namebox--code is-empty' }, 'CÓDIGO', h('span', { class: 'namebox__caret' }));
+  // a real field: the on-screen keyboard types into it, and on a computer (demo) the physical
+  // keyboard and paste work too; inputmode=none keeps a tablet's own keyboard closed
+  const box = h('input', {
+    class: 'namebox namebox--code namebox--input',
+    placeholder: 'CÓDIGO',
+    autocomplete: 'off',
+    autocapitalize: 'characters',
+    spellcheck: 'false',
+    inputmode: 'none',
+    maxlength: '24',
+    'aria-label': 'Código del cupón',
+  });
   const error = h('p', { class: 'coupon__error', hidden: true });
   const apply = h('button', { class: 'btn btn--primary btn--xl btn--grow', disabled: true }, h('span', {}, 'Aplicar'));
   const show = () => {
-    box.firstChild.textContent = code || 'CÓDIGO';
-    box.classList.toggle('is-empty', !code);
+    box.value = code;
     apply.disabled = !code;
     error.hidden = true;
   };
@@ -689,7 +707,15 @@ function openCoupon() {
     if (k === 'del') code = code.slice(0, -1);
     else if (code.length < 24) code += k;
     show();
+    box.focus();
   };
+  box.addEventListener('input', () => {
+    code = box.value.toUpperCase().replace(/\s+/g, '').slice(0, 24);
+    show();
+  });
+  box.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && code) apply.click();
+  });
   apply.addEventListener('click', async () => {
     apply.disabled = true;
     apply.firstChild.textContent = 'Aplicando…';
@@ -699,7 +725,9 @@ function openCoupon() {
       toast(`Cupón ${code} aplicado`);
       render();
     } catch (e) {
-      error.textContent = e.message;
+      const lookalike = /\d/.test(code) && /[OI]/.test(code)
+        ? ' ¿Escribiste la letra O o I en vez del número 0 o 1?' : '';
+      error.textContent = `«${code}»: ${e.message}${lookalike}`;
       error.hidden = false;
       apply.firstChild.textContent = 'Aplicar';
       apply.disabled = false;
@@ -714,6 +742,7 @@ function openCoupon() {
     h('div', { class: 'stickyfoot__actions couponpad__actions' },
       h('button', { class: 'btn btn--outline btn--xl', onclick: closeOverlay }, 'Cancelar'),
       apply)), 'overlay--sheet');
+  setTimeout(() => box.focus(), 50);
 }
 
 /* ---------- review ---------- */
@@ -755,19 +784,42 @@ const KEYS = ['QWERTYUIOP', 'ASDFGHJKLÑ', 'ZXCVBNM'];
 /** On-screen keyboard: rows of keys, plus space (optional) and delete. */
 function keyboard(rows, onKey, { space = true } = {}) {
   return h('div', { class: 'keyboard' },
-    rows.map((row) => h('div', { class: 'keyboard__row' }, [...row].map((k) => h('button', { class: 'key', onclick: () => onKey(k) }, k)))),
+    rows.map((row) => h('div', { class: 'keyboard__row' }, [...row].map((k) => h('button', { class: `key ${/\d/.test(k) ? 'key--digit' : ''}`, onclick: () => onKey(k) }, k)))),
     h('div', { class: 'keyboard__row' },
       space ? h('button', { class: 'key key--wide', onclick: () => onKey(' ') }, 'Espacio') : null,
       h('button', { class: 'key key--del', 'aria-label': 'Borrar', onclick: () => onKey('del') }, icon('back'))));
 }
 
 function nameScreen() {
-  const display = h('div', { class: `namebox ${state.name ? '' : 'is-empty'}` }, state.name || 'Tu nombre', h('span', { class: 'namebox__caret' }));
+  // a real field (physical keyboard and paste work too); the on-screen keyboard types into it
+  const display = h('input', {
+    class: 'namebox namebox--input',
+    value: state.name,
+    placeholder: 'Tu nombre',
+    autocomplete: 'off',
+    inputmode: 'none',
+    maxlength: '18',
+    'aria-label': 'Tu nombre',
+  });
+  let continueBtn;
+  display.addEventListener('input', () => {
+    state.name = display.value.slice(0, 18);
+    if (continueBtn) continueBtn.disabled = !state.name.trim();
+  });
+  display.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && state.name.trim()) go('pay');
+  });
   const type = (k) => {
     if (k === 'del') state.name = state.name.slice(0, -1);
     else if (state.name.length < 18) state.name += state.name && !state.name.endsWith(' ') ? k.toLowerCase() : k;
-    render();
+    display.value = state.name;
+    continueBtn.disabled = !state.name.trim();
+    display.focus();
   };
+  setTimeout(() => {
+    display.focus();
+    display.setSelectionRange(display.value.length, display.value.length);
+  }, 50);
   return h('main', { class: 'name' },
     topbar(h('button', { class: 'btn btn--ghost btn--sm', onclick: () => go('review') }, 'Atrás')),
     h('h1', { class: 'screen-title' }, '¿A nombre de quién?'),
@@ -778,7 +830,7 @@ function nameScreen() {
       h('div', { class: 'stickyfoot__actions' },
         reachButton(),
         h('button', { class: 'btn btn--outline btn--xl', onclick: () => { state.name = ''; go('pay'); } }, 'Omitir'),
-        h('button', { class: 'btn btn--primary btn--xl btn--grow', disabled: !state.name.trim(), onclick: () => go('pay') }, h('span', {}, 'Continuar')))));
+        continueBtn = h('button', { class: 'btn btn--primary btn--xl btn--grow', disabled: !state.name.trim(), onclick: () => go('pay') }, h('span', {}, 'Continuar')))));
 }
 
 /* ---------- payment: card on the kiosk terminal (demo) or at the counter ---------- */
