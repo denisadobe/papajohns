@@ -55,6 +55,23 @@ const couponHTML = () => `
   </div>`;
 
 const VIEWS = {
+  // for the Papa John's team: what self-service in the store is, and how an order goes
+  demo: {
+    left: () => `
+      <img class="sim__logo" src="/logo.svg" alt="Papa John's">
+      <p class="sim__eyebrow">Demo · Autoservicio en tienda</p>
+      <h1 class="sim__title sim__title--xl">Totem de<br><span>autoservicio</span></h1>
+      <p class="sim__lead">Así se vería el pedido en las tiendas Papa John's: el cliente arma su pizza, usa sus cupones y paga solo; el equipo recibe el pedido listo para preparar.</p>
+      <ul class="sim__chips">
+        <li>Menos filas en hora punta</li>
+        <li>Ticket más alto con sugerencias</li>
+        <li>Mismo menú y precios que la web</li>
+      </ul>
+      ${journeyHTML('Así se pide')}
+      <p class="sim__tip"><strong>Para probar:</strong> en «Revisa tu pedido» usa el cupón <code>BIENVENIDA10</code>.</p>
+      <p class="sim__where">Conectado a <strong data-ref="store">Papa John's</strong></p>
+      ${controlsHTML()}`,
+  },
   marketing: {
     left: () => `
       <img class="sim__logo" src="/logo.svg" alt="Papa John's">

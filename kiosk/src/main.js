@@ -644,7 +644,7 @@ async function suggestionsFor(entries) {
 }
 
 /** A suggestion card: each tap adds one (the window stays open), with the quantity in the cart. */
-function suggestionCard(p, className = 'upsell__item') {
+function suggestionCard(p, className = 'upsell__item', onAdded = null) {
   const badge = h('span', { class: 'upsell__qty' });
   const card = h('button', {
     class: className,
@@ -653,6 +653,7 @@ function suggestionCard(p, className = 'upsell__item') {
       await quickAdd(p, null);
       card.classList.remove('is-busy');
       sync();
+      onAdded?.();
     },
   },
   imageOf(p) ? h('img', { src: imageOf(p), alt: '' }) : h('span', { class: 'upsell__noimg' }),
@@ -675,14 +676,12 @@ async function offerDrink(sku, chosen = []) {
   const drinks = all.filter((p) => !inCart.has(p.sku)).slice(0, 6);
   if (hasDrink || !drinks.length || state.screen !== 'menu') return;
   const done = h('button', { class: 'btn btn--outline btn--xl btn--wide', onclick: closeOverlay }, 'No, gracias');
-  const grid = h('div', { class: 'upsell__grid' }, drinks.map((p) => suggestionCard(p)));
-  // after the first add the button becomes "Listo" (the shopper may add several)
-  grid.addEventListener('click', () => setTimeout(() => {
-    if (drinks.some((p) => qtyInCart(p.sku))) {
-      done.textContent = 'Listo';
-      done.className = 'btn btn--primary btn--xl btn--wide';
-    }
-  }, 1200));
+  // once the first add is confirmed the button becomes "Listo" (the shopper may add more)
+  const added = () => {
+    done.textContent = 'Listo';
+    done.className = 'btn btn--primary btn--xl btn--wide';
+  };
+  const grid = h('div', { class: 'upsell__grid' }, drinks.map((p) => suggestionCard(p, 'upsell__item', added)));
   openOverlay(h('div', { class: 'upsell' },
     h('h2', { class: 'overlay__title' }, '¿La acompañas con una bebida?'),
     h('p', { class: 'overlay__text' }, 'Toca para agregar. Puedes elegir varias.'),

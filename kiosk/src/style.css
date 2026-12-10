@@ -307,6 +307,22 @@ html.is-framed .layout-switch__menu span { margin-right: 4px; }
 html.is-framed .layout-switch__menu button { padding: 5px 10px; border: 0; border-radius: var(--pill); background: transparent; color: rgb(255 255 255 / 80%); font-size: 12px; }
 html.is-framed .layout-switch__menu button[aria-pressed='true'] { background: var(--lime); color: var(--green-dark); font-weight: 700; }
 
+/* demo: the marketing look (below), no stand, the journey in two columns */
+html.is-framed.layout-demo {
+  background:
+    radial-gradient(38% 58% at 68% 50%, rgb(207 235 12 / 24%) 0%, transparent 70%),
+    linear-gradient(115deg, #234d22 0%, #183618 45%, #0f220f 100%);
+}
+html.is-framed.layout-demo .showroom { gap: clamp(48px, 6vw, 110px); }
+html.is-framed.layout-demo .totem__neck,
+html.is-framed.layout-demo .totem__base { display: none; }
+html.is-framed.layout-demo .sim__title--xl { font-size: clamp(56px, 9vh, 96px); }
+html.is-framed.layout-demo .sim__journey { grid-template-rows: repeat(4, auto); grid-auto-flow: column; column-gap: 24px; }
+.sim__chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.sim__chips li { padding: 5px 12px; border-radius: var(--pill); background: rgb(207 235 12 / 14%); color: var(--lime); font-size: 13px; font-weight: 700; }
+.sim__tip { margin: 0; padding: 10px 14px; border-left: 3px solid var(--lime); border-radius: 0 12px 12px 0; background: rgb(207 235 12 / 8%); font-size: 14px; }
+.sim__tip code { padding: 1px 6px; border-radius: 6px; background: rgb(0 0 0 / 30%); color: var(--lime); font-weight: 700; }
+
 /* marketing: big campaign headline, the totem in a lime spotlight */
 html.is-framed.layout-marketing {
   background:
