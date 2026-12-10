@@ -75,6 +75,36 @@ export async function productsBySku(skus) {
   return data.products ?? [];
 }
 
+const LINK_FIELDS = `
+  __typename sku name inStock images { url roles }
+  ... on SimpleProductView { price { final { amount { value currency } } } }
+`;
+
+/**
+ * Commerce Cross-Sells of a product and of each of its option values (e.g. the size products
+ * TAM-IND, TAM-FAM…, set in the admin), in one request.
+ */
+export async function crossSells(sku) {
+  const data = await gql(`query($skus: [String]) {
+    products(skus: $skus) {
+      links(linkTypes: ["crosssell"]) { product { ${LINK_FIELDS} } }
+      ... on ComplexProductView {
+        options { values { ... on ProductViewOptionValueProduct {
+          product { sku links(linkTypes: ["crosssell"]) { product { ${LINK_FIELDS} } } }
+        } } }
+      }
+    }
+  }`, { skus: [sku] });
+  const p = data.products?.[0];
+  const linked = (links) => (links ?? []).map((l) => l.product).filter(Boolean);
+  return {
+    products: linked(p?.links),
+    options: (p?.options ?? []).flatMap((o) => o.values ?? [])
+      .map((v) => ({ sku: v.product?.sku, products: linked(v.product?.links) }))
+      .filter((v) => v.sku && v.products.length),
+  };
+}
+
 /* ---------- cart (Commerce) ---------- */
 
 const CART_FIELDS = `

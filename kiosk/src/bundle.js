@@ -53,6 +53,7 @@ export function toModel(product) {
       hidden: isHidden(o.title),
       values: o.values.map((v) => ({
         id: v.id,
+        sku: v.product?.sku,
         title: v.title || v.product?.name,
         inStock: v.inStock !== false,
         price: v.product?.price?.final?.amount?.value ?? 0,

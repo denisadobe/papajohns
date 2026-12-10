@@ -161,6 +161,7 @@ function toBuilderModel(product) {
     const [groupTitle, ...rest] = o.title.split(' - ');
     const values = o.values.map((v) => ({
       id: v.id,
+      sku: v.product?.sku,
       title: v.title || v.product?.name || '',
       inStock: v.inStock !== false,
       price: v.product?.price?.final?.amount?.value ?? 0,
@@ -337,7 +338,11 @@ function renderBundleBuilder({
     return wrap;
   }
 
+  // set once the add-ons row exists: refreshes it when the chosen options change
+  let refreshUpsell;
+
   function update() {
+    refreshUpsell?.();
     $body.querySelectorAll('.product-drawer__row').forEach((row) => {
       const chosen = selection.get(row.dataset.option);
       const checked = chosen.has(row.dataset.value);
@@ -383,14 +388,24 @@ function renderBundleBuilder({
     });
     content.append(more);
   }
-  // add-ons from the pizza's Commerce Cross-Sell products (fallback: Bebidas), added with one tap
+  // add-ons, added with one tap: Commerce Cross-Sells of the chosen options first (e.g. the
+  // size product TAM-FAM suggests a 1.5 L drink), then the pizza's (fallback: Bebidas)
   const upsell = el('div', 'product-drawer__upsell');
   content.append(upsell);
-  import('../commerce-upsell/commerce-upsell.js')
-    .then(({ default: renderUpsell }) => renderUpsell(upsell, {
-      title: t.upsell, skus: [product.sku], exclude: [product.sku],
-    }))
-    .catch(() => upsell.remove());
+  let upsellKey;
+  refreshUpsell = () => {
+    const chosen = options.filter((o) => !o.hidden).flatMap((o) => o.values
+      .filter((v) => v.sku && selection.get(o.id).has(v.id)).map((v) => v.sku));
+    const key = chosen.join('|');
+    if (key === upsellKey) return;
+    upsellKey = key;
+    import('../commerce-upsell/commerce-upsell.js')
+      .then(({ default: renderUpsell }) => renderUpsell(upsell, {
+        title: t.upsell, skus: [product.sku], exclude: [product.sku], chosen,
+      }))
+      .catch(() => upsell.remove());
+  };
+  refreshUpsell();
   const details = el('p', 'product-drawer__details');
   const link = el('a', '', t.details);
   link.href = getProductLink(product.urlKey || urlKey, product.sku);

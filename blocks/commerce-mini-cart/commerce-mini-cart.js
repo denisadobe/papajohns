@@ -239,16 +239,21 @@ export default async function decorate(block) {
       // option list (which can't show "Doble" or hide the stock-control "Base" option)
       ProductAttributes: (ctx) => renderBundleSummary(ctx, placeholders),
 
-      // "Agrégale más sabor": Cross-Sell products of the items in the cart (fallback: Bebidas)
+      // "Agrégale más sabor": Cross-Sell products of the options chosen in the pizzas (e.g. the
+      // size, latest pizza first), then of the items in the cart (fallback: Bebidas)
       ProductListFooter: (ctx) => {
         const $upsell = document.createElement('div');
         $upsell.className = 'commerce-mini-cart__upsell';
         ctx.appendChild($upsell);
         let lastKey;
         ctx.onRender(() => {
-          const items = events.lastPayload('cart/data')?.items ?? [];
+          const cart = events.lastPayload('cart/data');
+          const items = cart?.items ?? [];
           const skus = [...new Set(items.map((i) => i.topLevelSku || i.sku))];
-          const key = skus.sort().join('|');
+          const chosen = [...items].reverse().flatMap((i) => (cart?.bundleSummaries?.[i.uid] ?? [])
+            .filter((o) => !/^base\b/i.test(String(o.label || '').trim()))
+            .flatMap((o) => o.values.map((v) => v.label)));
+          const key = `${skus.slice().sort().join('|')}#${chosen.join('|')}`;
           if (!skus.length || key === lastKey) return;
           lastKey = key;
           import('../../scripts/components/commerce-upsell/commerce-upsell.js')
@@ -256,6 +261,7 @@ export default async function decorate(block) {
               title: placeholders?.Global?.UpsellCartTitle ?? 'Agrégale más sabor',
               skus,
               exclude: skus,
+              chosen,
             }));
         });
       },

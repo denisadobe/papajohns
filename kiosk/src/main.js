@@ -9,7 +9,7 @@
  */
 import './style.css';
 import {
-  categoryProducts, createCart, addToCart, updateQuantity, placePickupOrder, kioskStore,
+  categoryProducts, createCart, addToCart, updateQuantity, placePickupOrder, kioskStore, crossSells,
 } from './api.js';
 import {
   money, imageOf, priceOf, badgeOf, isBundle, toModel, initialSelection, total, missingRequired,
@@ -548,7 +548,10 @@ function builder() {
       state.builder = null;
       go('menu');
       toast(`${product.name} agregada`);
-      offerDrink();
+      // the chosen options' Cross-Sells first (e.g. size Familiar: a 1.5 L drink)
+      const chosen = model.filter((o) => !o.hidden).flatMap((o) => o.values
+        .filter((v) => v.sku && selection.get(o.id).has(v.id)).map((v) => v.sku));
+      offerDrink(product.sku, chosen);
     } catch (e) {
       state.busy = false;
       state.error = e.message;
@@ -599,10 +602,30 @@ function builder() {
 
 /* ---------- upsell after a pizza ---------- */
 
-async function offerDrink() {
-  try { await loadCategory('bebidas'); } catch (e) { return; }
-  const hasDrink = cartItems().some((i) => (state.products.bebidas ?? []).some((p) => p.sku === i.product.sku));
-  const drinks = (state.products.bebidas ?? []).filter((p) => p.inStock !== false).slice(0, 6);
+/**
+ * Suggestions after a pizza: Commerce Cross-Sells of the chosen options (e.g. the size product),
+ * then of the pizza, otherwise the Bebidas category.
+ */
+async function suggestionsFor(sku, chosen) {
+  const links = await crossSells(sku).catch(() => ({ products: [], options: [] }));
+  let list = [
+    ...chosen.flatMap((c) => links.options.filter((v) => v.sku === c).flatMap((v) => v.products)),
+    ...links.products,
+  ];
+  if (!list.length) {
+    try { await loadCategory('bebidas'); } catch (e) { /* no fallback */ }
+    list = state.products.bebidas ?? [];
+  }
+  const seen = new Set();
+  return list.filter((p) => p.inStock !== false && !seen.has(p.sku) && seen.add(p.sku));
+}
+
+async function offerDrink(sku, chosen = []) {
+  const all = await suggestionsFor(sku, chosen);
+  all.forEach((p) => { if (!state.images[p.sku]) state.images[p.sku] = imageOf(p); });
+  const inCart = new Set(cartItems().map((i) => i.product.sku));
+  const hasDrink = all.some((p) => inCart.has(p.sku));
+  const drinks = all.filter((p) => !inCart.has(p.sku)).slice(0, 6);
   if (hasDrink || !drinks.length || state.screen !== 'menu') return;
   openOverlay(h('div', { class: 'upsell' },
     h('h2', { class: 'overlay__title' }, '¿La acompañas con una bebida?'),
