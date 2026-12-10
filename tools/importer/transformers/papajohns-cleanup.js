@@ -89,9 +89,9 @@ export default function transform(hookName, element, payload) {
     element.querySelectorAll('div._container_1r4s4_2092 button._container_1qckh_1').forEach((btn) => {
       const frag = document.createDocumentFragment();
       // The logo is an inline SVG data URI that the importer cannot upload:
-      // reference the project icon /icons/papa-puntos.svg instead.
+      // reference the project icon /icons/papapuntos.svg instead.
       const pImg = document.createElement('p');
-      pImg.textContent = ':papa-puntos:';
+      pImg.textContent = ':papapuntos:'; // no hyphen: the Universal Editor cuts icon names at '-' on save
       frag.append(pImg);
       const desc = btn.querySelector('p._description_1cejy_2172');
       if (desc) {

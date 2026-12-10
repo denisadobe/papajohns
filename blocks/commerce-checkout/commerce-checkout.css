@@ -367,7 +367,8 @@
     font-size: 1.6rem;
 }
 
-.commerce-checkout .checkout__banner .section.light-lime .icon-papa-puntos {
+.commerce-checkout .checkout__banner .section.light-lime .icon-papa-puntos,
+.commerce-checkout .checkout__banner .section.light-lime .icon-papapuntos {
     width: 100px;
     height: 60px;
 }

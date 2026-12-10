@@ -216,7 +216,7 @@ var CustomImportScript = (() => {
       element.querySelectorAll("div._container_1r4s4_2092 button._container_1qckh_1").forEach((btn) => {
         const frag = document.createDocumentFragment();
         const pImg = document.createElement("p");
-        pImg.textContent = ":papa-puntos:";
+        pImg.textContent = ":papapuntos:";
         frag.append(pImg);
         const desc = btn.querySelector("p._description_1cejy_2172");
         if (desc) {
@@ -534,6 +534,10 @@ var CustomImportScript = (() => {
       WebImporter.rules.createMetadata(main, document);
       WebImporter.rules.transformBackgroundImages(main, document);
       WebImporter.rules.adjustImageUrls(main, url, params.originalURL);
+      main.querySelectorAll('img[src*="cdn.papajohns.cl/thumbnails/"]').forEach((img) => {
+        const file = new URL(img.getAttribute("src")).pathname.split("/").pop();
+        img.setAttribute("src", `images/${file}`);
+      });
       params.fragments.forEach(({ element }) => {
         executeTransformers("afterTransform", element, payload, earlyTransformers);
         WebImporter.rules.transformBackgroundImages(element, document);

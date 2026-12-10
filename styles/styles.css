@@ -609,7 +609,8 @@ main .section.light-lime > .default-content-wrapper p:has(.icon) {
   line-height: 0;
 }
 
-main .section.light-lime .icon-papa-puntos {
+main .section.light-lime .icon-papa-puntos,
+main .section.light-lime .icon-papapuntos {
   width: 134px;
   height: 80px;
 }
