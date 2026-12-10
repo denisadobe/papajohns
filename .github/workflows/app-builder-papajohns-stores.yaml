@@ -128,11 +128,8 @@ jobs:
           aio plugins:install @adobe/aio-cli-plugin-api-mesh
           NS=$(jq -r '.project.workspace.details.runtime.namespaces[0].name' "$RUNNER_TEMP/workspace.json")
           sed "s#__RUNTIME_BASE__#https://$NS.adobeioruntime.net/api/v1/web/papajohns#" mesh.json > mesh.generated.json
-          if aio api-mesh:get > /dev/null 2>&1; then
-            aio api-mesh:update mesh.generated.json -c
-          else
-            aio api-mesh:create mesh.generated.json -c
-          fi
+          # update the workspace mesh, or create it the first time
+          aio api-mesh:update mesh.generated.json -c || aio api-mesh:create mesh.generated.json -c
           sleep 20
           aio api-mesh:status || true
           MESH_ID=$(aio api-mesh:describe 2>/dev/null | grep -io 'mesh id[^a-z0-9]*[a-z0-9-]*' | grep -o '[a-f0-9-]\{20,\}' | head -1)
