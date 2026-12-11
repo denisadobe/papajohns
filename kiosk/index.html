@@ -7,10 +7,10 @@
     <title>Papa John's · Autoservicio</title>
   </head>
   <body>
-    <!-- On a landscape screen (desktop demo) the kiosk is shown as a physical totem in a showroom
-         (layouts in src/layouts.js). On a portrait screen (the real totem) only the app shows. -->
+    <!-- On a landscape screen (desktop demo) the kiosk is shown as a physical totem next to a
+         demo panel. On a portrait screen (the real totem) only the app shows. -->
     <div class="showroom">
-      <aside class="sim sim--left" aria-label="Sobre esta demo"></aside>
+      <aside class="sim" aria-label="Sobre esta demo"></aside>
       <div class="totem">
         <div class="totem__body">
           <div class="device">
@@ -25,13 +25,9 @@
               <span class="device__printer"><span></span>Ticket</span>
             </div>
           </div>
-          <div class="totem__neck" aria-hidden="true"></div>
-          <div class="totem__base" aria-hidden="true"></div>
         </div>
       </div>
-      <aside class="sim sim--right" aria-label="Por qué un totem"></aside>
     </div>
-    <nav class="layout-switch" aria-label="Diseño de la presentación"></nav>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

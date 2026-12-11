@@ -17,7 +17,6 @@ import {
   soldOut, cartOptionUids, groups,
 } from './bundle.js';
 import { initSimulator, simUpdate } from './simulator.js';
-import { LAYOUTS, currentLayout } from './layouts.js';
 
 const STORE_ID = import.meta.env.VITE_KIOSK_STORE_ID || 'providencia';
 const CATEGORIES = [
@@ -38,31 +37,23 @@ const scroller = document.querySelector('#scroller');
 /* ---------- totem frame (landscape screens) ---------- */
 
 const SCREEN_W = 1080;
-// physical totem, unscaled: shell (1080 screen + 28 px bezel), optionally with the logo band and
-// the card reader / printer, and the pedestal (see .totem in style.css; layouts in layouts.js)
+// physical totem, unscaled: shell (1080 screen + 28 px bezel) with the logo band and the card
+// reader / printer (see .totem in style.css), next to the demo panel
 const TOTEM_W = 1136;
-const SHELL_H = 28 + 1920 + 28;
-const CAP_H = 110 + 20 + 20 + 120;
-const PEDESTAL_H = 150 + 36;
+const TOTEM_H = 28 + 110 + 20 + 1920 + 20 + 120 + 28;
+const PANEL_W = 520;
 const frameParam = new URLSearchParams(window.location.search).get('frame');
 const isFramed = () => document.documentElement.classList.contains('is-framed');
 function fitFrame() {
   const framed = frameParam === '1' || (frameParam !== '0' && window.innerWidth > window.innerHeight * 0.8);
   document.documentElement.classList.toggle('is-framed', framed);
   if (!framed) return;
-  const layout = LAYOUTS[document.documentElement.dataset.layout] || LAYOUTS[currentLayout()];
-  const totemH = SHELL_H + (layout.cap ? CAP_H : 0) + (layout.pedestal ? PEDESTAL_H : 0);
-  const withSides = window.innerWidth >= 1100;
-  const sides = withSides
-    ? [layout.left, layout.right].filter(Boolean).reduce((sum, w) => sum + Math.min(w, window.innerWidth * 0.3) + 64, 0) + 80
-    : 32;
-  const scale = Math.max(0.2, Math.min((window.innerHeight - 56) / totemH, (window.innerWidth - sides) / TOTEM_W));
+  const sides = window.innerWidth >= 1100 ? Math.min(PANEL_W, window.innerWidth * 0.3) + 64 + 80 : 32;
+  const scale = Math.max(0.2, Math.min((window.innerHeight - 56) / TOTEM_H, (window.innerWidth - sides) / TOTEM_W));
   const root = document.documentElement.style;
   root.setProperty('--frame-scale', String(scale));
   root.setProperty('--totem-w', `${Math.round(TOTEM_W * scale)}px`);
-  root.setProperty('--totem-h', `${Math.round(totemH * scale)}px`);
-  root.setProperty('--side-left', `${layout.left}px`);
-  root.setProperty('--side-right', `${layout.right}px`);
+  root.setProperty('--totem-h', `${Math.round(TOTEM_H * scale)}px`);
 }
 fitFrame();
 window.addEventListener('resize', fitFrame);
